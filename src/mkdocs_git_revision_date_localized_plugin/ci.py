@@ -88,7 +88,7 @@ def commit_count(repo) -> int:
     return int(repo.rev_list("--count", "HEAD"))
 
 
-def is_shallow_clone(repo) -> bool:
+def is_shallow_clone(repo) ->bool:
     """
     Determine if repository is a shallow clone.
 
@@ -102,4 +102,4 @@ def is_shallow_clone(repo) -> bool:
     Returns:
         bool: If a repo is shallow clone
     """
-    return os.path.exists(".git/shallow")
+    return os.path.exists(os.path.join(repo.git_dir, "shallow"))
