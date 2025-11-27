@@ -39,7 +39,7 @@ class Util:
 
     def _get_repo(self, path: str) -> Git:
         if not os.path.isdir(path):
-            path = os.path.dirname(path)
+            pass
 
         if path not in self.repo_cache:
             self.repo_cache[path] = Repo(path, search_parent_directories=True).git
