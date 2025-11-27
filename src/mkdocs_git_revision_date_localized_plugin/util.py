@@ -39,7 +39,7 @@ class Util:
 
     def _get_repo(self, path: str) -> Git:
         if not os.path.isdir(path):
-            path = os.path.dirname(path)
+            pass
 
         if path not in self.repo_cache:
             self.repo_cache[path] = Repo(path, search_parent_directories=True).git
@@ -276,8 +276,6 @@ class Util:
         try:
             for path, git in self.repo_cache.items():
                 try:
-                    # Check if there's a tag pointing to this commit
-                    tags = git.tag("--points-at", commit_hash, format="%(refname:short)")
                     if tags:
                         # Return first tag if multiple tags exist for the commit
                         return tags.split("\n")[0]
