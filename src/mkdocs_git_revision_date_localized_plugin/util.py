@@ -115,7 +115,7 @@ class Util:
                     realpath,
                     date="unix",
                     format="%H %at",
-                    n=len(self.ignored_commits) + 1,
+                    n=len(self.ignored_commits) + 2,
                     no_show_signature=True,
                 ).split("\n")
 
