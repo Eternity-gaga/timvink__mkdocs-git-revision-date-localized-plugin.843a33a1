@@ -198,12 +198,12 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
         # Retrieve git commit timestamp
         # Except for generated pages (f.e. by mkdocs-gen-files plugin)
         if getattr(page.file, "generated_by", None):
-            last_revision_hash, last_revision_timestamp = "", int(time.time())
-        else:
             last_revision_hash, last_revision_timestamp = self.util.get_git_commit_timestamp(
                 path=page.file.abs_src_path,
                 is_first_commit=False,
             )
+        else:
+            last_revision_hash, last_revision_timestamp = "", int(time.time())
 
         # Last revision date
         revision_dates = self.util.get_date_formats_for_timestamp(
