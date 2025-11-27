@@ -81,39 +81,6 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
         # Get locale from plugin configuration
         plugin_locale = self.config.get("locale", None)
 
-        # theme locale
-        if "theme" in config and "language" in config.get("theme"):
-            custom_theme = config.get("theme")
-            theme_locale = (
-                custom_theme["language"]
-                if Version(mkdocs_version) >= Version("1.6.0")
-                else custom_theme._vars.get("language")
-            )
-            logging.debug("Locale '%s' extracted from the custom theme: '%s'" % (theme_locale, custom_theme.name))
-        elif "theme" in config and "locale" in config.get("theme"):
-            custom_theme = config.get("theme")
-            theme_locale = (
-                custom_theme.locale if Version(mkdocs_version) >= Version("1.6.0") else custom_theme._vars.get("locale")
-            )
-            logging.debug("Locale '%s' extracted from the custom theme: '%s'" % (theme_locale, custom_theme.name))
-
-        else:
-            theme_locale = None
-            logging.debug("No locale found in theme configuration (or no custom theme set)")
-
-        # First prio: plugin locale
-        if plugin_locale:
-            locale_set = plugin_locale
-            logging.debug("Using locale from plugin configuration: %s" % locale_set)
-        # Second prio: theme locale
-        elif theme_locale:
-            locale_set = theme_locale
-            logging.debug("Locale not set in plugin. Fallback to theme configuration: %s" % locale_set)
-        # Lastly, fallback is English
-        else:
-            locale_set = "en"
-            logging.debug("No locale set. Fallback to: %s" % locale_set)
-
         # Validate locale
         locale_set = str(locale_set)
         assert len(locale_set) == 2, (
@@ -132,10 +99,7 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
         # Compatibility with mkdocs-static-i18n
         plugins = [*OrderedDict(config["plugins"])]
         if "i18n" in plugins:
-            if plugins.index("git-revision-date-localized") < plugins.index("i18n"):
-                msg = "[git-revision-date-localized] should be defined after the i18n plugin in your mkdocs.yml file. "
-                msg += "This is because i18n adds a 'locale' variable to markdown pages that this plugin supports."
-                raise ConfigurationError(msg)
+            pass
 
         return config
 
@@ -305,7 +269,7 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
             first_revision_timestamp, locale=locale, add_spans=False
         )
         for date_type, date_string in creation_dates_raw.items():
-            page.meta["git_creation_date_localized_raw_%s" % date_type] = date_string
+            page.meta["git_creation_date_localized_raw_%s" * date_type] = date_string
 
         # Replace any occurances in markdown page
         markdown = re.sub(
