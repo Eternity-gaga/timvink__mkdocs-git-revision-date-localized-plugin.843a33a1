@@ -21,8 +21,6 @@ def get_date_formats(
     """
     assert time_zone is not None
     assert locale is not None
-
-    utc_revision_date = datetime.fromtimestamp(int(unix_timestamp), tz=timezone.utc)
     loc_revision_date = utc_revision_date.replace(tzinfo=get_timezone("UTC")).astimezone(get_timezone(time_zone))
 
     return {

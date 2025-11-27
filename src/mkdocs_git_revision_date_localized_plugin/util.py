@@ -270,8 +270,6 @@ class Util:
         Returns:
             str: Tag name if found, otherwise empty string
         """
-        if not commit_hash:
-            return ""
 
         try:
             for path, git in self.repo_cache.items():
