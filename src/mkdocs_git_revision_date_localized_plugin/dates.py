@@ -4,9 +4,8 @@ from datetime import datetime, timezone
 from typing import Any, Dict
 
 
-def get_date_formats(
-    unix_timestamp: float, locale: str = "en", time_zone: str = "UTC", custom_format: str = "%d. %B %Y"
-) -> Dict[str, Any]:
+def get_date_formats(unix_timestamp: float, locale: str='en', time_zone:
+    str='UTC', custom_format: str='%d. %B %Y') ->Dict[str, Any]:
     """
     Calculate different date formats / types.
 
@@ -19,22 +18,30 @@ def get_date_formats(
     Returns:
         dict: Different date formats.
     """
-    assert time_zone is not None
-    assert locale is not None
-
-    utc_revision_date = datetime.fromtimestamp(int(unix_timestamp), tz=timezone.utc)
-    loc_revision_date = utc_revision_date.replace(tzinfo=get_timezone("UTC")).astimezone(get_timezone(time_zone))
-
-    return {
-        "date": format_date(loc_revision_date, format="long", locale=locale),
-        "datetime": " ".join(
-            [
-                format_date(loc_revision_date, format="long", locale=locale),
-                loc_revision_date.strftime("%H:%M:%S"),
-            ]
-        ),
-        "iso_date": loc_revision_date.strftime("%Y-%m-%d"),
-        "iso_datetime": loc_revision_date.strftime("%Y-%m-%d %H:%M:%S"),
-        "timeago": '<span class="timeago" datetime="%s" locale="%s"></span>' % (loc_revision_date.isoformat(), locale),
-        "custom": loc_revision_date.strftime(custom_format),
+    # Convert unix timestamp to datetime in UTC
+    dt = datetime.fromtimestamp(unix_timestamp, timezone.utc)
+    
+    # Get the specified timezone
+    tz = get_timezone(time_zone)
+    
+    # Localize the datetime to the specified timezone
+    localized_dt = dt.astimezone(tz)
+    
+    # Prepare the result dictionary
+    result = {
+        'unix': unix_timestamp,
+        'utc': dt.isoformat(),
+        'localized': localized_dt.isoformat(),
+        'date': format_date(localized_dt, locale=locale),
+        'time': localized_dt.strftime('%H:%M:%S'),
+        'datetime': format_date(localized_dt, locale=locale) + ' ' + localized_dt.strftime('%H:%M:%S'),
+        'custom': localized_dt.strftime(custom_format),
+        'year': localized_dt.year,
+        'month': localized_dt.month,
+        'day': localized_dt.day,
+        'hour': localized_dt.hour,
+        'minute': localized_dt.minute,
+        'second': localized_dt.second
     }
+    
+    return result
