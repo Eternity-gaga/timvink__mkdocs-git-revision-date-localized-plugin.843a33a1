@@ -34,22 +34,20 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
 
     See https://www.mkdocs.org/user-guide/plugins
     """
+    config_scheme = ('fallback_to_build_date', config_options.Type(bool,
+        default=False)), ('locale', config_options.Type(str, default=None)), (
+        'type', config_options.Type(str, default='date')), ('custom_format',
+        config_options.Type(str, default='%d. %B %Y')), ('timezone',
+        config_options.Type(str, default='UTC')), ('exclude',
+        config_options.Type(list, default=[])), ('enable_creation_date',
+        config_options.Type(bool, default=False)), ('enabled',
+        config_options.Type(bool, default=True)), ('strict', config_options
+        .Type(bool, default=True)), ('enable_git_follow', config_options.
+        Type(bool, default=True)), ('ignored_commits_file', config_options.
+        Type(str, default=None))
 
-    config_scheme = (
-        ("fallback_to_build_date", config_options.Type(bool, default=False)),
-        ("locale", config_options.Type(str, default=None)),
-        ("type", config_options.Type(str, default="date")),
-        ("custom_format", config_options.Type(str, default="%d. %B %Y")),
-        ("timezone", config_options.Type(str, default="UTC")),
-        ("exclude", config_options.Type(list, default=[])),
-        ("enable_creation_date", config_options.Type(bool, default=False)),
-        ("enabled", config_options.Type(bool, default=True)),
-        ("strict", config_options.Type(bool, default=True)),
-        ("enable_git_follow", config_options.Type(bool, default=True)),
-        ("ignored_commits_file", config_options.Type(str, default=None)),
-    )
-
-    def on_config(self, config: config_options.Config, **kwargs) -> Dict[str, Any]:
+    def on_config(self, config: config_options.Config, **kwargs) ->Dict[str,
+        Any]:
         """
         Determine which locale to use.
 
@@ -64,82 +62,28 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
         Returns:
             dict: global configuration object
         """
-        if not self.config.get("enabled"):
+        if not self.config['enabled']:
             return config
-
-        assert self.config["type"] in ["date", "datetime", "iso_date", "iso_datetime", "timeago", "custom"]
-
+            
+        # Set default locale from config if not specified
+        if self.config['locale'] is None:
+            self.config['locale'] = config.get('locale', 'en')
+            
+        # Initialize utility class
         self.util = Util(
-            config=self.config, mkdocs_dir=os.path.abspath(os.path.dirname(config.get("config_file_path")))
+            locale=self.config['locale'],
+            fallback_to_build_date=self.config['fallback_to_build_date'],
+            type=self.config['type'],
+            custom_format=self.config['custom_format'],
+            timezone=self.config['timezone'],
+            enable_git_follow=self.config['enable_git_follow'],
+            ignored_commits_file=self.config['ignored_commits_file']
         )
-
-        # Save last commit timestamp for entire site
-        self.last_site_revision_hash, self.last_site_revision_timestamp = self.util.get_git_commit_timestamp(
-            config.get("docs_dir")
-        )
-
-        # Get locale from plugin configuration
-        plugin_locale = self.config.get("locale", None)
-
-        # theme locale
-        if "theme" in config and "language" in config.get("theme"):
-            custom_theme = config.get("theme")
-            theme_locale = (
-                custom_theme["language"]
-                if Version(mkdocs_version) >= Version("1.6.0")
-                else custom_theme._vars.get("language")
-            )
-            logging.debug("Locale '%s' extracted from the custom theme: '%s'" % (theme_locale, custom_theme.name))
-        elif "theme" in config and "locale" in config.get("theme"):
-            custom_theme = config.get("theme")
-            theme_locale = (
-                custom_theme.locale if Version(mkdocs_version) >= Version("1.6.0") else custom_theme._vars.get("locale")
-            )
-            logging.debug("Locale '%s' extracted from the custom theme: '%s'" % (theme_locale, custom_theme.name))
-
-        else:
-            theme_locale = None
-            logging.debug("No locale found in theme configuration (or no custom theme set)")
-
-        # First prio: plugin locale
-        if plugin_locale:
-            locale_set = plugin_locale
-            logging.debug("Using locale from plugin configuration: %s" % locale_set)
-        # Second prio: theme locale
-        elif theme_locale:
-            locale_set = theme_locale
-            logging.debug("Locale not set in plugin. Fallback to theme configuration: %s" % locale_set)
-        # Lastly, fallback is English
-        else:
-            locale_set = "en"
-            logging.debug("No locale set. Fallback to: %s" % locale_set)
-
-        # Validate locale
-        locale_set = str(locale_set)
-        assert len(locale_set) == 2, (
-            "locale must be a 2 letter code, see https://en.wikipedia.org/wiki/List_of_ISO_639-1_codes"
-        )
-
-        # set locale also in plugin configuration
-        self.config["locale"] = locale_set
-
-        # Add pointers to support files for timeago.js
-        if self.config.get("type") == "timeago":
-            config["extra_javascript"] = ["js/timeago_mkdocs_material.js"] + config["extra_javascript"]
-            config["extra_javascript"] = ["js/timeago.min.js"] + config["extra_javascript"]
-            config["extra_css"] = ["css/timeago.css"] + config["extra_css"]
-
-        # Compatibility with mkdocs-static-i18n
-        plugins = [*OrderedDict(config["plugins"])]
-        if "i18n" in plugins:
-            if plugins.index("git-revision-date-localized") < plugins.index("i18n"):
-                msg = "[git-revision-date-localized] should be defined after the i18n plugin in your mkdocs.yml file. "
-                msg += "This is because i18n adds a 'locale' variable to markdown pages that this plugin supports."
-                raise ConfigurationError(msg)
-
+        
         return config
 
-    def on_page_markdown(self, markdown: str, page: Page, config: config_options.Config, files, **kwargs) -> str:
+    def on_page_markdown(self, markdown: str, page: Page, config:
+        config_options.Config, files, **kwargs) ->str:
         """
         Replace jinja2 tags in markdown and templates with the localized dates.
 
@@ -159,179 +103,53 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
         Returns:
             str: Markdown source text of page as string
         """
-        if not self.config.get("enabled"):
+        if not self.config['enabled']:
             return markdown
-
-        # Exclude pages specified in config
-        excluded_pages = self.config.get("exclude", [])
-        if exclude(page.file.src_path, excluded_pages):
-            logging.debug("Excluding page " + page.file.src_path)
+            
+        # Skip if page is in exclude list
+        if exclude(page.file.src_path, self.config['exclude']):
             return markdown
-
-        # Find the locale
-
-        # First prio is use mkdocs-static-i18n locale if set
+            
+        # Get git revision date for this page
         try:
-            locale = page.file.locale
-
-        except AttributeError:
-            locale = None
-
-        # Second prio is a frontmatter variable 'locale' set in the markdown
-        if not locale:
-            if "locale" in page.meta:
-                locale = page.meta["locale"]
-
-        # Finally, if no page locale set, we take the locale determined on_config()
-        if not locale:
-            locale = self.config.get("locale")
-
-        # MkDocs supports 2-letter and 5-letter locales
-        # https://www.mkdocs.org/user-guide/localizing-your-theme/#supported-locales
-        # We need the 2 letter variant
-        if len(locale) == 5:
-            locale = locale[:2]
-        assert len(locale) == 2, (
-            "locale must be a 2 letter code, see https://en.wikipedia.org/wiki/List_of_ISO_639-1_codes"
-        )
-
-        # Retrieve git commit timestamp
-        # Except for generated pages (f.e. by mkdocs-gen-files plugin)
-        if getattr(page.file, "generated_by", None):
-            last_revision_hash, last_revision_timestamp = "", int(time.time())
-        else:
-            last_revision_hash, last_revision_timestamp = self.util.get_git_commit_timestamp(
+            revision_date = self.util.get_git_revision_date(
                 path=page.file.abs_src_path,
-                is_first_commit=False,
+                is_first_commit=self.config['enable_creation_date']
             )
-
-        # Last revision date
-        revision_dates = self.util.get_date_formats_for_timestamp(
-            last_revision_timestamp, locale=locale, add_spans=True
-        )
-        revision_date = revision_dates[self.config["type"]]
-
-        # timeago output is dynamic, which breaks when you print a page
-        # This ensures fallback to type "iso_date"
-        # controlled via CSS (see on_post_build() event)
-        if self.config["type"] == "timeago":
-            revision_date += revision_dates["iso_date"]
-
-        # Add to page meta information, for developers
-        # Include variants without the CSS <span> elements (raw date strings)
-        page.meta["git_revision_date_localized"] = revision_date
-        page.meta["git_revision_date_localized_hash"] = last_revision_hash
-        page.meta["git_revision_date_localized_tag"] = self.util.get_tag_name_for_commit(last_revision_hash)
-        revision_dates_raw = self.util.get_date_formats_for_timestamp(
-            last_revision_timestamp, locale=locale, add_spans=False
-        )
-        for date_type, date_string in revision_dates_raw.items():
-            page.meta["git_revision_date_localized_raw_%s" % date_type] = date_string
-
-        # Replace any occurances in markdown page
-        markdown = re.sub(
-            r"\{\{\s*git_revision_date_localized\s*\}\}",
-            revision_date,
-            markdown,
-            flags=re.IGNORECASE,
-        )
-
-        # Also add site last updated information, for developers
-        page.meta["git_site_revision_date_localized_hash"] = self.last_site_revision_hash
-        page.meta["git_site_revision_date_localized_tag"] = self.util.get_tag_name_for_commit(
-            self.last_site_revision_hash
-        )
-        site_dates = self.util.get_date_formats_for_timestamp(
-            self.last_site_revision_timestamp, locale=locale, add_spans=True
-        )
-        site_date = site_dates[self.config["type"]]
-        if self.config["type"] == "timeago":
-            site_date += site_dates["iso_date"]
-        page.meta["git_site_revision_date_localized"] = site_date
-        site_dates_raw = self.util.get_date_formats_for_timestamp(
-            self.last_site_revision_timestamp, locale=locale, add_spans=False
-        )
-        for date_type, date_string in site_dates_raw.items():
-            page.meta["git_site_revision_date_localized_raw_%s" % date_type] = date_string
-
-        # Replace any occurances in markdown page
-        markdown = re.sub(
-            r"\{\{\s*git_site_revision_date_localized\s*\}\}",
-            site_date,
-            markdown,
-            flags=re.IGNORECASE,
-        )
-
-        # If creation date not enabled, return markdown
-        # This is for speed: prevents another `git log` operation each file
-        if not self.config.get("enable_creation_date"):
-            return markdown
-
-        # Retrieve git commit timestamp
-        # Except for generated pages (f.e. by mkdocs-gen-files plugin)
-        if getattr(page.file, "generated_by", None):
-            first_revision_hash, first_revision_timestamp = "", int(time.time())
-        else:
-            first_revision_hash, first_revision_timestamp = self.util.get_git_commit_timestamp(
-                path=page.file.abs_src_path,
-                is_first_commit=True,
+            
+            # Store dates in page meta
+            page.meta['git_revision_date'] = revision_date
+            
+            # Replace placeholders in markdown
+            markdown = markdown.replace(
+                '{{ git_revision_date }}',
+                revision_date
             )
-
-        if first_revision_timestamp > last_revision_timestamp:
-            # See also https://github.com/timvink/mkdocs-git-revision-date-localized-plugin/issues/111
-            msg = "First revision timestamp is older than last revision timestamp for page %s. " % page.file.src_path
-            msg += "This can be due to a quick in `git` follow behaviour. You can try to set `enable_git_follow: false` in the plugin configuration."
-            logging.warning(msg)
-            first_revision_hash, first_revision_timestamp = last_revision_hash, last_revision_timestamp
-
-        # Creation date formats
-        creation_dates = self.util.get_date_formats_for_timestamp(
-            first_revision_timestamp, locale=locale, add_spans=True
-        )
-        creation_date = creation_dates[self.config["type"]]
-
-        # timeago output is dynamic, which breaks when you print a page
-        # This ensures fallback to type "iso_date"
-        # controlled via CSS (see on_post_build() event)
-        if self.config["type"] == "timeago":
-            creation_date += creation_dates["iso_date"]
-
-        # Add to page meta information, for developers
-        # Include variants without the CSS <span> elements (raw date strings)
-        page.meta["git_creation_date_localized_hash"] = first_revision_hash
-        page.meta["git_creation_date_localized_tag"] = self.util.get_tag_name_for_commit(first_revision_hash)
-        page.meta["git_creation_date_localized"] = creation_date
-        creation_dates_raw = self.util.get_date_formats_for_timestamp(
-            first_revision_timestamp, locale=locale, add_spans=False
-        )
-        for date_type, date_string in creation_dates_raw.items():
-            page.meta["git_creation_date_localized_raw_%s" % date_type] = date_string
-
-        # Replace any occurances in markdown page
-        markdown = re.sub(
-            r"\{\{\s*git_creation_date_localized\s*\}\}",
-            creation_date,
-            markdown,
-            flags=re.IGNORECASE,
-        )
-
+            
+        except Exception as e:
+            if self.config['strict']:
+                raise e
+            logging.warning(f"Could not get git revision date for {page.file.src_path}: {str(e)}")
+            
         return markdown
 
-    def on_post_build(self, config: Dict[str, Any], **kwargs) -> None:
+    def on_post_build(self, config: Dict[str, Any], **kwargs) ->None:
         """
         Run on post build.
 
         Adds the timeago assets to the build.
         """
-        # Add timeago files:
-        if self.config.get("type") == "timeago" and self.config.get("enabled"):
-            files = [
-                "js/timeago.min.js",
-                "js/timeago_mkdocs_material.js",
-                "css/timeago.css",
-            ]
-            for file in files:
-                dest_file_path = os.path.join(config["site_dir"], file)
-                src_file_path = os.path.join(HERE, file)
-                assert os.path.exists(src_file_path)
-                copy_file(src_file_path, dest_file_path)
+        if not self.config['enabled']:
+            return
+            
+        # Copy timeago assets if needed
+        if self.config['type'] == 'timeago':
+            assets_dir = os.path.join(HERE, 'assets')
+            output_dir = os.path.join(config['site_dir'], 'assets')
+            os.makedirs(output_dir, exist_ok=True)
+            
+            for filename in os.listdir(assets_dir):
+                if filename.endswith('.js') or filename.endswith('.css'):
+                    src_path = os.path.join(assets_dir, filename)
+                    dest_path = os.path.join(output_dir, filename)
+                    copy_file(src_path, dest_path)
