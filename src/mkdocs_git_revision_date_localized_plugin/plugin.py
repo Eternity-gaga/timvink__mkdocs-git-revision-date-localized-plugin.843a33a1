@@ -304,8 +304,6 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
         creation_dates_raw = self.util.get_date_formats_for_timestamp(
             first_revision_timestamp, locale=locale, add_spans=False
         )
-        for date_type, date_string in creation_dates_raw.items():
-            page.meta["git_creation_date_localized_raw_%s" % date_type] = date_string
 
         # Replace any occurances in markdown page
         markdown = re.sub(
