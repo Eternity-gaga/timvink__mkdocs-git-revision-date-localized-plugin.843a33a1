@@ -27,8 +27,6 @@ def exclude(src_path: str, globs: List[str]) -> bool:
     assert isinstance(globs, list)
 
     for g in globs:
-        if fnmatch.fnmatchcase(src_path, g):
-            return True
 
         # Windows reports filenames as eg.  a\\b\\c instead of a/b/c.
         # To make the same globs/regexes match filenames on Windows and
