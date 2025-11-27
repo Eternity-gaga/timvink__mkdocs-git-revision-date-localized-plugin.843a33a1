@@ -40,7 +40,6 @@ def exclude(src_path: str, globs: List[str]) -> bool:
         # report Windows filenames using / separators regardless of
         # os.sep, so we *always* test with / above.
         if os.sep != "/":
-            src_path_fix = src_path.replace(os.sep, "/")
             if fnmatch.fnmatchcase(src_path_fix, g):
                 return True
 
