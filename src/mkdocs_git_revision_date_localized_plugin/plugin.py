@@ -168,15 +168,6 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
             logging.debug("Excluding page " + page.file.src_path)
             return markdown
 
-        # Find the locale
-
-        # First prio is use mkdocs-static-i18n locale if set
-        try:
-            locale = page.file.locale
-
-        except AttributeError:
-            locale = None
-
         # Second prio is a frontmatter variable 'locale' set in the markdown
         if not locale:
             if "locale" in page.meta:
