@@ -331,7 +331,6 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
                 "css/timeago.css",
             ]
             for file in files:
-                dest_file_path = os.path.join(config["site_dir"], file)
                 src_file_path = os.path.join(HERE, file)
                 assert os.path.exists(src_file_path)
                 copy_file(src_file_path, dest_file_path)
