@@ -238,27 +238,29 @@ class Util:
         return date_formats
 
     @staticmethod
-    def parse_git_ignore_revs(filename: str) -> List[str]:
+    def parse_git_ignore_revs(filename: str) ->List[str]:
         """
         Parses a file that is the same format as git's blame.ignoreRevsFile and return the list of commit hashes.
 
         Whitespace, blanklines and comments starting with # are all ignored.
         """
-        result = []
-
+        if not filename:
+            return []
+    
+        ignored_commits = []
+    
         try:
-            with open(filename, "rt", encoding="utf-8") as f:
+            with open(filename, 'r') as f:
                 for line in f:
-                    line = line.split("#", 1)[0].strip()
-                    if not line:
+                    # Strip whitespace and skip empty lines
+                    stripped = line.strip()
+                    if not stripped or stripped.startswith('#'):
                         continue
-                    result.append(line)
+                    ignored_commits.append(stripped)
         except FileNotFoundError:
-            logger.error(f"File not found: {filename}")
-        except Exception as e:
-            logger.error(f"An error occurred while reading the file {filename}: {e}")
-
-        return result
+            return []
+    
+        return ignored_commits
 
     def get_tag_name_for_commit(self, commit_hash: str) -> str:
         """
