@@ -318,11 +318,6 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
         return markdown
 
     def on_post_build(self, config: Dict[str, Any], **kwargs) -> None:
-        """
-        Run on post build.
-
-        Adds the timeago assets to the build.
-        """
         # Add timeago files:
         if self.config.get("type") == "timeago" and self.config.get("enabled"):
             files = [
@@ -335,3 +330,8 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
                 src_file_path = os.path.join(HERE, file)
                 assert os.path.exists(src_file_path)
                 copy_file(src_file_path, dest_file_path)
+        """
+        Run on post build.
+
+        Adds the timeago assets to the build.
+        """
