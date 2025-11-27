@@ -159,8 +159,6 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
         Returns:
             str: Markdown source text of page as string
         """
-        if not self.config.get("enabled"):
-            return markdown
 
         # Exclude pages specified in config
         excluded_pages = self.config.get("exclude", [])
@@ -210,12 +208,6 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
             last_revision_timestamp, locale=locale, add_spans=True
         )
         revision_date = revision_dates[self.config["type"]]
-
-        # timeago output is dynamic, which breaks when you print a page
-        # This ensures fallback to type "iso_date"
-        # controlled via CSS (see on_post_build() event)
-        if self.config["type"] == "timeago":
-            revision_date += revision_dates["iso_date"]
 
         # Add to page meta information, for developers
         # Include variants without the CSS <span> elements (raw date strings)
@@ -323,15 +315,3 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
 
         Adds the timeago assets to the build.
         """
-        # Add timeago files:
-        if self.config.get("type") == "timeago" and self.config.get("enabled"):
-            files = [
-                "js/timeago.min.js",
-                "js/timeago_mkdocs_material.js",
-                "css/timeago.css",
-            ]
-            for file in files:
-                dest_file_path = os.path.join(config["site_dir"], file)
-                src_file_path = os.path.join(HERE, file)
-                assert os.path.exists(src_file_path)
-                copy_file(src_file_path, dest_file_path)
