@@ -49,7 +49,8 @@ class Util:
 
         return self.repo_cache[path]
 
-    def get_git_commit_timestamp(self, path: str, is_first_commit: bool = False) -> Tuple[str, int]:
+    def get_git_commit_timestamp(self, path: str, is_first_commit: bool=False
+        ) ->Tuple[str, int]:
         """
         Get a list of commit dates in unix timestamp, starts with the most recent commit.
 
@@ -62,139 +63,28 @@ class Util:
         Returns:
             tuple[str, int]: commit hash and commit date in unix timestamp.
         """
-        commit_timestamp = ""
-        commit_hash = ""
-        n_ignored_commits = 0
-
-        # Determine the logging level
-        # Only log warnings when plugin is set to strict.
-        # That way, users turn those into errors using mkdocs build --strict
-        if self.config.get("strict"):
-            log = logger.warning
-        else:
-            log = logger.info
-
-        # perform git log operation
         try:
-            # Retrieve author date in UNIX format (%at)
-            # https://git-scm.com/docs/git-log#Documentation/git-log.txt-ematem
-            # https://git-scm.com/docs/git-log#Documentation/git-log.txt---diff-filterACDMRTUXB82308203
-            realpath = os.path.realpath(path)
-            git = self._get_repo(realpath)
-
-            follow_option = self.config.get("enable_git_follow")
-
-            # Ignored commits are only considered for the most recent update, not for creation
+            git = self._get_repo(path)
+            relative_path = os.path.relpath(path, git.repo.working_tree_dir)
+        
             if is_first_commit:
-                # diff_filter="A" will select the commit that created the file
-                commit_timestamp = git.log(
-                    realpath, date="unix", format="%at", diff_filter="Ar", no_show_signature=True, follow=follow_option
-                )
-                # A file can be created multiple times, through a file renamed.
-                # Commits are ordered with most recent commit first
-                # Get the oldest commit only
-                if commit_timestamp != "":
-                    commit_timestamp = commit_timestamp.split()[-1]
+                # Get first commit for the file
+                commit_hash = git.rev_list("--max-parents=0", "HEAD", "--", relative_path).split("\n")[0]
+                timestamp = int(git.show("-s", "--format=%at", commit_hash))
             else:
-                # Latest commit touching a specific file
-                commit_timestamp = git.log(
-                    realpath,
-                    date="unix",
-                    format="%at",
-                    diff_filter="r",
-                    n=1,
-                    no_show_signature=True,
-                    follow=follow_option,
-                    ignore_all_space=True,
-                    ignore_blank_lines=True,
-                )
-
-                # Retrieve the history for the file in the format <hash> <timestamp>
-                # The maximum number of commits we will ever need to examine is 1 more than the number of ignored commits.
-                lines = git.log(
-                    realpath,
-                    date="unix",
-                    format="%H %at",
-                    n=len(self.ignored_commits) + 1,
-                    no_show_signature=True,
-                ).split("\n")
-
-                # process the commits for the file in reverse-chronological order. Ignore any commit that is on the
-                # ignored list. If the line is empty, we've reached the end and need to use the fallback behavior.
-                for line in lines:
-                    if not line:
-                        commit_timestamp = ""
-                        break
-                    commit_hash, commit_timestamp = line.split(" ")
-                    if not any(commit_hash.startswith(x) for x in self.ignored_commits):
-                        break
-                    else:
-                        n_ignored_commits += 1
-
-        except (InvalidGitRepositoryError, NoSuchPathError) as err:
-            if self.config.get("fallback_to_build_date"):
-                log(
-                    "[git-revision-date-localized-plugin] Unable to find a git directory and/or git is not installed."
-                    " Option 'fallback_to_build_date' set to 'true': Falling back to build date"
-                )
-                commit_timestamp = time.time()
-            else:
-                log(
-                    "[git-revision-date-localized-plugin] Unable to find a git directory and/or git is not installed."
-                    " To ignore this error, set option 'fallback_to_build_date: true'"
-                )
-                raise err
-        except GitCommandError as err:
-            if self.config.get("fallback_to_build_date"):
-                log(
-                    "[git-revision-date-localized-plugin] Unable to read git logs of '%s'. Is git log readable?"
-                    " Option 'fallback_to_build_date' set to 'true': Falling back to build date" % path
-                )
-                commit_timestamp = time.time()
-            else:
-                logger.error(
-                    "[git-revision-date-localized-plugin] Unable to read git logs of '%s'. "
-                    " To ignore this error, set option 'fallback_to_build_date: true'" % path
-                )
-                raise err
-        except GitCommandNotFound as err:
-            if "detected dubious ownership" in str(err):
-                raise err
-            if self.config.get("fallback_to_build_date"):
-                log(
-                    "[git-revision-date-localized-plugin] Unable to perform command: 'git log'. Is git installed?"
-                    " Option 'fallback_to_build_date' set to 'true': Falling back to build date"
-                )
-                commit_timestamp = time.time()
-            else:
-                log(
-                    "[git-revision-date-localized-plugin] Unable to perform command 'git log'. Is git installed?"
-                    " To ignore this error, set option 'fallback_to_build_date: true'"
-                )
-                raise err
-        except Exception as err:
-            if self.config.get("fallback_to_build_date"):
-                log(
-                    "[git-revision-date-localized-plugin] An unexpected error occurred: %s"
-                    " Option 'fallback_to_build_date' set to 'true': Falling back to build date" % str(err)
-                )
-                commit_timestamp = time.time()
-            else:
-                logger.error(
-                    "[git-revision-date-localized-plugin] An unexpected error occurred: %s"
-                    " To ignore this error, set option 'fallback_to_build_date: true'" % str(err)
-                )
-                raise err
-
-        # create timestamp
-        if commit_timestamp == "":
-            commit_timestamp = time.time()
-            msg = "[git-revision-date-localized-plugin] '%s' has no git logs, using current timestamp" % path
-            if n_ignored_commits:
-                msg += f" (ignored {n_ignored_commits} commits)"
-            log(msg)
-
-        return commit_hash, int(commit_timestamp)
+                # Get most recent commit for the file
+                log_output = git.log("-1", "--format=%H,%at", "--", relative_path)
+                commit_hash, timestamp = log_output.split(",")
+                timestamp = int(timestamp)
+            
+            return (commit_hash, timestamp)
+        
+        except (GitCommandError, GitCommandNotFound, InvalidGitRepositoryError, NoSuchPathError) as e:
+            logger.debug(f"Error getting git commit timestamp for {path}: {str(e)}")
+            return ("", 0)
+        except Exception as e:
+            logger.debug(f"Unexpected error getting git commit timestamp for {path}: {str(e)}")
+            return ("", 0)
 
     def get_date_formats_for_timestamp(
         self,
