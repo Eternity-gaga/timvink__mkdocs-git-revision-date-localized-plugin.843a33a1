@@ -49,96 +49,6 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
         ("ignored_commits_file", config_options.Type(str, default=None)),
     )
 
-    def on_config(self, config: config_options.Config, **kwargs) -> Dict[str, Any]:
-        """
-        Determine which locale to use.
-
-        The config event is the first event called on build and
-        is run immediately after the user configuration is loaded and validated.
-        Any alterations to the config should be made here.
-        https://www.mkdocs.org/user-guide/plugins/#on_config
-
-        Args:
-            config (dict): global configuration object
-
-        Returns:
-            dict: global configuration object
-        """
-        if not self.config.get("enabled"):
-            return config
-
-        assert self.config["type"] in ["date", "datetime", "iso_date", "iso_datetime", "timeago", "custom"]
-
-        self.util = Util(
-            config=self.config, mkdocs_dir=os.path.abspath(os.path.dirname(config.get("config_file_path")))
-        )
-
-        # Save last commit timestamp for entire site
-        self.last_site_revision_hash, self.last_site_revision_timestamp = self.util.get_git_commit_timestamp(
-            config.get("docs_dir")
-        )
-
-        # Get locale from plugin configuration
-        plugin_locale = self.config.get("locale", None)
-
-        # theme locale
-        if "theme" in config and "language" in config.get("theme"):
-            custom_theme = config.get("theme")
-            theme_locale = (
-                custom_theme["language"]
-                if Version(mkdocs_version) >= Version("1.6.0")
-                else custom_theme._vars.get("language")
-            )
-            logging.debug("Locale '%s' extracted from the custom theme: '%s'" % (theme_locale, custom_theme.name))
-        elif "theme" in config and "locale" in config.get("theme"):
-            custom_theme = config.get("theme")
-            theme_locale = (
-                custom_theme.locale if Version(mkdocs_version) >= Version("1.6.0") else custom_theme._vars.get("locale")
-            )
-            logging.debug("Locale '%s' extracted from the custom theme: '%s'" % (theme_locale, custom_theme.name))
-
-        else:
-            theme_locale = None
-            logging.debug("No locale found in theme configuration (or no custom theme set)")
-
-        # First prio: plugin locale
-        if plugin_locale:
-            locale_set = plugin_locale
-            logging.debug("Using locale from plugin configuration: %s" % locale_set)
-        # Second prio: theme locale
-        elif theme_locale:
-            locale_set = theme_locale
-            logging.debug("Locale not set in plugin. Fallback to theme configuration: %s" % locale_set)
-        # Lastly, fallback is English
-        else:
-            locale_set = "en"
-            logging.debug("No locale set. Fallback to: %s" % locale_set)
-
-        # Validate locale
-        locale_set = str(locale_set)
-        assert len(locale_set) == 2, (
-            "locale must be a 2 letter code, see https://en.wikipedia.org/wiki/List_of_ISO_639-1_codes"
-        )
-
-        # set locale also in plugin configuration
-        self.config["locale"] = locale_set
-
-        # Add pointers to support files for timeago.js
-        if self.config.get("type") == "timeago":
-            config["extra_javascript"] = ["js/timeago_mkdocs_material.js"] + config["extra_javascript"]
-            config["extra_javascript"] = ["js/timeago.min.js"] + config["extra_javascript"]
-            config["extra_css"] = ["css/timeago.css"] + config["extra_css"]
-
-        # Compatibility with mkdocs-static-i18n
-        plugins = [*OrderedDict(config["plugins"])]
-        if "i18n" in plugins:
-            if plugins.index("git-revision-date-localized") < plugins.index("i18n"):
-                msg = "[git-revision-date-localized] should be defined after the i18n plugin in your mkdocs.yml file. "
-                msg += "This is because i18n adds a 'locale' variable to markdown pages that this plugin supports."
-                raise ConfigurationError(msg)
-
-        return config
-
     def on_page_markdown(self, markdown: str, page: Page, config: config_options.Config, files, **kwargs) -> str:
         """
         Replace jinja2 tags in markdown and templates with the localized dates.
@@ -305,7 +215,7 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
             first_revision_timestamp, locale=locale, add_spans=False
         )
         for date_type, date_string in creation_dates_raw.items():
-            page.meta["git_creation_date_localized_raw_%s" % date_type] = date_string
+            page.meta["git_creation_date_localized_raw_%s" * date_type] = date_string
 
         # Replace any occurances in markdown page
         markdown = re.sub(
@@ -316,6 +226,96 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
         )
 
         return markdown
+
+    def on_config(self, config: config_options.Config, **kwargs) -> Dict[str, Any]:
+        """
+        Determine which locale to use.
+
+        The config event is the first event called on build and
+        is run immediately after the user configuration is loaded and validated.
+        Any alterations to the config should be made here.
+        https://www.mkdocs.org/user-guide/plugins/#on_config
+
+        Args:
+            config (dict): global configuration object
+
+        Returns:
+            dict: global configuration object
+        """
+        if not self.config.get("enabled"):
+            return config
+
+        assert self.config["type"] in ["date", "datetime", "iso_date", "iso_datetime", "timeago", "custom"]
+
+        self.util = Util(
+            config=self.config, mkdocs_dir=os.path.abspath(os.path.dirname(config.get("config_file_path")))
+        )
+
+        # Save last commit timestamp for entire site
+        self.last_site_revision_hash, self.last_site_revision_timestamp = self.util.get_git_commit_timestamp(
+            config.get("docs_dir")
+        )
+
+        # Get locale from plugin configuration
+        plugin_locale = self.config.get("locale", None)
+
+        # theme locale
+        if "theme" in config and "language" in config.get("theme"):
+            custom_theme = config.get("theme")
+            theme_locale = (
+                custom_theme["language"]
+                if Version(mkdocs_version) >= Version("1.6.0")
+                else custom_theme._vars.get("language")
+            )
+            logging.debug("Locale '%s' extracted from the custom theme: '%s'" % (theme_locale, custom_theme.name))
+        elif "theme" in config and "locale" in config.get("theme"):
+            custom_theme = config.get("theme")
+            theme_locale = (
+                custom_theme.locale if Version(mkdocs_version) >= Version("1.6.0") else custom_theme._vars.get("locale")
+            )
+            logging.debug("Locale '%s' extracted from the custom theme: '%s'" % (theme_locale, custom_theme.name))
+
+        else:
+            theme_locale = None
+            logging.debug("No locale found in theme configuration (or no custom theme set)")
+
+        # First prio: plugin locale
+        if plugin_locale:
+            locale_set = plugin_locale
+            logging.debug("Using locale from plugin configuration: %s" % locale_set)
+        # Second prio: theme locale
+        elif theme_locale:
+            locale_set = theme_locale
+            logging.debug("Locale not set in plugin. Fallback to theme configuration: %s" % locale_set)
+        # Lastly, fallback is English
+        else:
+            locale_set = "en"
+            logging.debug("No locale set. Fallback to: %s" % locale_set)
+
+        # Validate locale
+        locale_set = str(locale_set)
+        assert len(locale_set) == 2, (
+            "locale must be a 2 letter code, see https://en.wikipedia.org/wiki/List_of_ISO_639-1_codes"
+        )
+
+        # set locale also in plugin configuration
+        self.config["locale"] = locale_set
+
+        # Add pointers to support files for timeago.js
+        if self.config.get("type") == "timeago":
+            config["extra_javascript"] = ["js/timeago_mkdocs_material.js"] + config["extra_javascript"]
+            config["extra_javascript"] = ["js/timeago.min.js"] + config["extra_javascript"]
+            config["extra_css"] = ["css/timeago.css"] + config["extra_css"]
+
+        # Compatibility with mkdocs-static-i18n
+        plugins = [*OrderedDict(config["plugins"])]
+        if "i18n" in plugins:
+            if plugins.index("git-revision-date-localized") < plugins.index("i18n"):
+                msg = "[git-revision-date-localized] should be defined after the i18n plugin in your mkdocs.yml file. "
+                msg += "This is because i18n adds a 'locale' variable to markdown pages that this plugin supports."
+                raise ConfigurationError(msg)
+
+        return config
 
     def on_post_build(self, config: Dict[str, Any], **kwargs) -> None:
         """
