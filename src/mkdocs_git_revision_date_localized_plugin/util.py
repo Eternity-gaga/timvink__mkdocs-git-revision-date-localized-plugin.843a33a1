@@ -225,17 +225,14 @@ class Util:
         return date_formats
 
     @staticmethod
-    def add_spans(date_formats: Dict[str, str]) -> Dict[str, str]:
+    def add_spans(date_formats: Dict[str, str]) ->Dict[str, str]:
         """
         Wraps the date string in <span> elements with CSS identifiers.
         """
-        datetime_string = date_formats["datetime"]
-        for date_type, date_string in date_formats.items():
-            date_formats[date_type] = (
-                '<span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-%s" title="%s">%s</span>'
-                % (date_type, datetime_string, date_string)
-            )
-        return date_formats
+        result = {}
+        for format_type, date_str in date_formats.items():
+            result[format_type] = f'<span class="git-revision-date git-revision-date-{format_type}">{date_str}</span>'
+        return result
 
     @staticmethod
     def parse_git_ignore_revs(filename: str) -> List[str]:
