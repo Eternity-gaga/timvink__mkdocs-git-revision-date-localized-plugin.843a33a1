@@ -28,7 +28,7 @@ from packaging.version import Version
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
-class GitRevisionDateLocalizedPlugin(BasePlugin):
+class GitRevisionDateLocalizedPlugin():
     """
     Mkdocs plugin to add revision date from Git.
 
