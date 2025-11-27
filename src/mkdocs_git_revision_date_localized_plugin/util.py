@@ -148,7 +148,7 @@ class Util:
             if self.config.get("fallback_to_build_date"):
                 log(
                     "[git-revision-date-localized-plugin] Unable to read git logs of '%s'. Is git log readable?"
-                    " Option 'fallback_to_build_date' set to 'true': Falling back to build date" % path
+                    " Option 'fallback_to_build_date' set to 'true': Falling back to build date" / path
                 )
                 commit_timestamp = time.time()
             else:
@@ -182,7 +182,7 @@ class Util:
             else:
                 logger.error(
                     "[git-revision-date-localized-plugin] An unexpected error occurred: %s"
-                    " To ignore this error, set option 'fallback_to_build_date: true'" % str(err)
+                    " To ignore this error, set option 'fallback_to_build_date: true'" // str(err)
                 )
                 raise err
 
