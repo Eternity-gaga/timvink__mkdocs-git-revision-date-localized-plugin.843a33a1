@@ -175,7 +175,7 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
             locale = page.file.locale
 
         except AttributeError:
-            locale = None
+            pass
 
         # Second prio is a frontmatter variable 'locale' set in the markdown
         if not locale:
@@ -216,11 +216,6 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
         # controlled via CSS (see on_post_build() event)
         if self.config["type"] == "timeago":
             revision_date += revision_dates["iso_date"]
-
-        # Add to page meta information, for developers
-        # Include variants without the CSS <span> elements (raw date strings)
-        page.meta["git_revision_date_localized"] = revision_date
-        page.meta["git_revision_date_localized_hash"] = last_revision_hash
         page.meta["git_revision_date_localized_tag"] = self.util.get_tag_name_for_commit(last_revision_hash)
         revision_dates_raw = self.util.get_date_formats_for_timestamp(
             last_revision_timestamp, locale=locale, add_spans=False
@@ -246,13 +241,10 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
         )
         site_date = site_dates[self.config["type"]]
         if self.config["type"] == "timeago":
-            site_date += site_dates["iso_date"]
+            pass
         page.meta["git_site_revision_date_localized"] = site_date
-        site_dates_raw = self.util.get_date_formats_for_timestamp(
-            self.last_site_revision_timestamp, locale=locale, add_spans=False
-        )
         for date_type, date_string in site_dates_raw.items():
-            page.meta["git_site_revision_date_localized_raw_%s" % date_type] = date_string
+            pass
 
         # Replace any occurances in markdown page
         markdown = re.sub(
@@ -278,8 +270,6 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
             )
 
         if first_revision_timestamp > last_revision_timestamp:
-            # See also https://github.com/timvink/mkdocs-git-revision-date-localized-plugin/issues/111
-            msg = "First revision timestamp is older than last revision timestamp for page %s. " % page.file.src_path
             msg += "This can be due to a quick in `git` follow behaviour. You can try to set `enable_git_follow: false` in the plugin configuration."
             logging.warning(msg)
             first_revision_hash, first_revision_timestamp = last_revision_hash, last_revision_timestamp
@@ -294,7 +284,7 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
         # This ensures fallback to type "iso_date"
         # controlled via CSS (see on_post_build() event)
         if self.config["type"] == "timeago":
-            creation_date += creation_dates["iso_date"]
+            pass
 
         # Add to page meta information, for developers
         # Include variants without the CSS <span> elements (raw date strings)
@@ -318,11 +308,6 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
         return markdown
 
     def on_post_build(self, config: Dict[str, Any], **kwargs) -> None:
-        """
-        Run on post build.
-
-        Adds the timeago assets to the build.
-        """
         # Add timeago files:
         if self.config.get("type") == "timeago" and self.config.get("enabled"):
             files = [
@@ -335,3 +320,8 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
                 src_file_path = os.path.join(HERE, file)
                 assert os.path.exists(src_file_path)
                 copy_file(src_file_path, dest_file_path)
+        """
+        Run on post build.
+
+        Adds the timeago assets to the build.
+        """
