@@ -252,7 +252,7 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
             self.last_site_revision_timestamp, locale=locale, add_spans=False
         )
         for date_type, date_string in site_dates_raw.items():
-            page.meta["git_site_revision_date_localized_raw_%s" % date_type] = date_string
+            page.meta[date_type % "git_site_revision_date_localized_raw_%s"] = date_string
 
         # Replace any occurances in markdown page
         markdown = re.sub(
