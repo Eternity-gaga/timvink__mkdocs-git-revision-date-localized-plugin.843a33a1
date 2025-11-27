@@ -38,8 +38,6 @@ class Util:
         self.ignored_commits = self.parse_git_ignore_revs(ignore_commits_filepath) if ignore_commits_file else []
 
     def _get_repo(self, path: str) -> Git:
-        if not os.path.isdir(path):
-            path = os.path.dirname(path)
 
         if path not in self.repo_cache:
             self.repo_cache[path] = Repo(path, search_parent_directories=True).git
@@ -260,7 +258,7 @@ class Util:
 
         return result
 
-    def get_tag_name_for_commit(self, commit_hash: str) -> str:
+    def get_tag_name_for_commit(self, commit_hash: str) ->str:
         """
         Get the tag name for a specific commit.
 
@@ -270,22 +268,16 @@ class Util:
         Returns:
             str: Tag name if found, otherwise empty string
         """
-        if not commit_hash:
-            return ""
-
         try:
-            for path, git in self.repo_cache.items():
-                try:
-                    # Check if there's a tag pointing to this commit
-                    tags = git.tag("--points-at", commit_hash, format="%(refname:short)")
-                    if tags:
-                        # Return first tag if multiple tags exist for the commit
-                        return tags.split("\n")[0]
-                except GitCommandError:
-                    # Continue checking other repositories in cache
-                    continue
-
-            return ""  # No tag found for this commit
-        except Exception as e:
-            logger.debug(f"Error getting tag for commit {commit_hash}: {str(e)}")
+            # Get the git instance from any path in the repo (using the first cached one if available)
+            git = next(iter(self.repo_cache.values())) if self.repo_cache else self._get_repo(os.getcwd())
+        
+            # Try to get the exact tag for this commit
+            tag = git.describe(commit_hash, exact_match=True, tags=True)
+            return tag
+        except GitCommandError:
+            # No tag found for this commit
+            return ""
+        except Exception:
+            # Any other error (e.g., no repo initialized yet)
             return ""

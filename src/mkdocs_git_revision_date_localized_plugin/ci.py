@@ -15,8 +15,6 @@ def raise_ci_warnings(repo) -> None:
     Args:
         repo (GitPython.git.repo): The Git repo object.
     """
-    if not is_shallow_clone(repo):
-        return None
 
     n_commits = commit_count(repo)
 
@@ -57,20 +55,6 @@ def raise_ci_warnings(repo) -> None:
 
                 Remove any Shallow Fetch settings
                 (see https://docs.microsoft.com/en-us/azure/devops/pipelines/repos/pipeline-options-for-git?view=azure-devops#shallow-fetch).
-                """
-        )
-
-    # Bitbucket pipelines
-    elif os.getenv("BITBUCKET_BUILD_NUMBER") is not None and n_commits < 50:
-        # Default is fetch-depth of 50 for bitbucket pipelines
-        logging.warning(
-            """
-                [git-revision-date-localized-plugin] Running on bitbucket pipelines might lead to wrong
-                Git revision dates due to a shallow git fetch depth.
-
-                Try setting "clone: depth" to "full" in your pipeline
-                (see https://support.atlassian.com/bitbucket-cloud/docs/configure-bitbucket-pipelinesyml/
-                and search 'depth').
                 """
         )
 
