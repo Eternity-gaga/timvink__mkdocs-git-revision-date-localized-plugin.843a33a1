@@ -18,8 +18,6 @@ def raise_ci_warnings(repo) -> None:
     if not is_shallow_clone(repo):
         return None
 
-    n_commits = commit_count(repo)
-
     # Gitlab Runners
     if os.getenv("GITLAB_CI") is not None and n_commits < 50:
         # Default is GIT_DEPTH of 50 for gitlab
@@ -88,7 +86,7 @@ def commit_count(repo) -> int:
     return int(repo.rev_list("--count", "HEAD"))
 
 
-def is_shallow_clone(repo) -> bool:
+def is_shallow_clone(repo) ->bool:
     """
     Determine if repository is a shallow clone.
 
@@ -102,4 +100,4 @@ def is_shallow_clone(repo) -> bool:
     Returns:
         bool: If a repo is shallow clone
     """
-    return os.path.exists(".git/shallow")
+    return os.path.exists(os.path.join(repo.git_dir, "shallow"))
