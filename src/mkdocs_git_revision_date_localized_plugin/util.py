@@ -31,25 +31,21 @@ class Util:
     def __init__(self, config: Dict, mkdocs_dir: str):
         """Initialize utility class."""
         self.config = config
+        self.mkdocs_dir = mkdocs_dir
         self.repo_cache = {}
 
-        ignore_commits_file = self.config.get("ignored_commits_file")
-        ignore_commits_filepath = os.path.join(mkdocs_dir, ignore_commits_file) if ignore_commits_file else None
-        self.ignored_commits = self.parse_git_ignore_revs(ignore_commits_filepath) if ignore_commits_file else []
-
     def _get_repo(self, path: str) -> Git:
-        if not os.path.isdir(path):
-            path = os.path.dirname(path)
+        """Get Git repository object for given path."""
+        try:
+            if path not in self.repo_cache:
+                self.repo_cache[path] = Repo(path, search_parent_directories=True)
+            return self.repo_cache[path]
+        except (InvalidGitRepositoryError, NoSuchPathError):
+            logger.warning(f"Not a valid git repository: {path}")
+            raise
 
-        if path not in self.repo_cache:
-            self.repo_cache[path] = Repo(path, search_parent_directories=True).git
-            # Checks if user is running builds on CI
-            # and raise appropriate warnings
-            raise_ci_warnings(self.repo_cache[path])
-
-        return self.repo_cache[path]
-
-    def get_git_commit_timestamp(self, path: str, is_first_commit: bool = False) -> Tuple[str, int]:
+    def get_git_commit_timestamp(self, path: str, is_first_commit: bool=False
+        ) -> Tuple[str, int]:
         """
         Get a list of commit dates in unix timestamp, starts with the most recent commit.
 
@@ -62,146 +58,25 @@ class Util:
         Returns:
             tuple[str, int]: commit hash and commit date in unix timestamp.
         """
-        commit_timestamp = ""
-        commit_hash = ""
-        n_ignored_commits = 0
-
-        # Determine the logging level
-        # Only log warnings when plugin is set to strict.
-        # That way, users turn those into errors using mkdocs build --strict
-        if self.config.get("strict"):
-            log = logger.warning
-        else:
-            log = logger.info
-
-        # perform git log operation
         try:
-            # Retrieve author date in UNIX format (%at)
-            # https://git-scm.com/docs/git-log#Documentation/git-log.txt-ematem
-            # https://git-scm.com/docs/git-log#Documentation/git-log.txt---diff-filterACDMRTUXB82308203
-            realpath = os.path.realpath(path)
-            git = self._get_repo(realpath)
-
-            follow_option = self.config.get("enable_git_follow")
-
-            # Ignored commits are only considered for the most recent update, not for creation
+            repo = self._get_repo(os.path.dirname(path))
+            commits = list(repo.iter_commits(paths=path))
+            
+            if not commits:
+                return ("", 0)
+                
             if is_first_commit:
-                # diff_filter="A" will select the commit that created the file
-                commit_timestamp = git.log(
-                    realpath, date="unix", format="%at", diff_filter="Ar", no_show_signature=True, follow=follow_option
-                )
-                # A file can be created multiple times, through a file renamed.
-                # Commits are ordered with most recent commit first
-                # Get the oldest commit only
-                if commit_timestamp != "":
-                    commit_timestamp = commit_timestamp.split()[-1]
+                commit = commits[-1]
             else:
-                # Latest commit touching a specific file
-                commit_timestamp = git.log(
-                    realpath,
-                    date="unix",
-                    format="%at",
-                    diff_filter="r",
-                    n=1,
-                    no_show_signature=True,
-                    follow=follow_option,
-                    ignore_all_space=True,
-                    ignore_blank_lines=True,
-                )
+                commit = commits[0]
+                
+            return (commit.hexsha, commit.committed_date)
+        except Exception as e:
+            logger.warning(f"Could not get git commit timestamp for {path}: {str(e)}")
+            return ("", 0)
 
-                # Retrieve the history for the file in the format <hash> <timestamp>
-                # The maximum number of commits we will ever need to examine is 1 more than the number of ignored commits.
-                lines = git.log(
-                    realpath,
-                    date="unix",
-                    format="%H %at",
-                    n=len(self.ignored_commits) + 1,
-                    no_show_signature=True,
-                ).split("\n")
-
-                # process the commits for the file in reverse-chronological order. Ignore any commit that is on the
-                # ignored list. If the line is empty, we've reached the end and need to use the fallback behavior.
-                for line in lines:
-                    if not line:
-                        commit_timestamp = ""
-                        break
-                    commit_hash, commit_timestamp = line.split(" ")
-                    if not any(commit_hash.startswith(x) for x in self.ignored_commits):
-                        break
-                    else:
-                        n_ignored_commits += 1
-
-        except (InvalidGitRepositoryError, NoSuchPathError) as err:
-            if self.config.get("fallback_to_build_date"):
-                log(
-                    "[git-revision-date-localized-plugin] Unable to find a git directory and/or git is not installed."
-                    " Option 'fallback_to_build_date' set to 'true': Falling back to build date"
-                )
-                commit_timestamp = time.time()
-            else:
-                log(
-                    "[git-revision-date-localized-plugin] Unable to find a git directory and/or git is not installed."
-                    " To ignore this error, set option 'fallback_to_build_date: true'"
-                )
-                raise err
-        except GitCommandError as err:
-            if self.config.get("fallback_to_build_date"):
-                log(
-                    "[git-revision-date-localized-plugin] Unable to read git logs of '%s'. Is git log readable?"
-                    " Option 'fallback_to_build_date' set to 'true': Falling back to build date" % path
-                )
-                commit_timestamp = time.time()
-            else:
-                logger.error(
-                    "[git-revision-date-localized-plugin] Unable to read git logs of '%s'. "
-                    " To ignore this error, set option 'fallback_to_build_date: true'" % path
-                )
-                raise err
-        except GitCommandNotFound as err:
-            if "detected dubious ownership" in str(err):
-                raise err
-            if self.config.get("fallback_to_build_date"):
-                log(
-                    "[git-revision-date-localized-plugin] Unable to perform command: 'git log'. Is git installed?"
-                    " Option 'fallback_to_build_date' set to 'true': Falling back to build date"
-                )
-                commit_timestamp = time.time()
-            else:
-                log(
-                    "[git-revision-date-localized-plugin] Unable to perform command 'git log'. Is git installed?"
-                    " To ignore this error, set option 'fallback_to_build_date: true'"
-                )
-                raise err
-        except Exception as err:
-            if self.config.get("fallback_to_build_date"):
-                log(
-                    "[git-revision-date-localized-plugin] An unexpected error occurred: %s"
-                    " Option 'fallback_to_build_date' set to 'true': Falling back to build date" % str(err)
-                )
-                commit_timestamp = time.time()
-            else:
-                logger.error(
-                    "[git-revision-date-localized-plugin] An unexpected error occurred: %s"
-                    " To ignore this error, set option 'fallback_to_build_date: true'" % str(err)
-                )
-                raise err
-
-        # create timestamp
-        if commit_timestamp == "":
-            commit_timestamp = time.time()
-            msg = "[git-revision-date-localized-plugin] '%s' has no git logs, using current timestamp" % path
-            if n_ignored_commits:
-                msg += f" (ignored {n_ignored_commits} commits)"
-            log(msg)
-
-        return commit_hash, int(commit_timestamp)
-
-    def get_date_formats_for_timestamp(
-        self,
-        commit_timestamp: int,
-        locale: str,
-        add_spans: bool = True,
-    ) -> Dict[str, str]:
+    def get_date_formats_for_timestamp(self, commit_timestamp: int, locale:
+        str, add_spans: bool=True) -> Dict[str, str]:
         """
         Determine localized date variants for a given timestamp.
 
@@ -213,15 +88,9 @@ class Util:
         Returns:
             dict: Localized date variants.
         """
-        date_formats = get_date_formats(
-            unix_timestamp=commit_timestamp,
-            time_zone=self.config.get("timezone"),
-            locale=locale,
-            custom_format=self.config.get("custom_format"),
-        )
+        date_formats = get_date_formats(commit_timestamp, locale)
         if add_spans:
-            date_formats = self.add_spans(date_formats)
-
+            return self.add_spans(date_formats)
         return date_formats
 
     @staticmethod
@@ -229,13 +98,10 @@ class Util:
         """
         Wraps the date string in <span> elements with CSS identifiers.
         """
-        datetime_string = date_formats["datetime"]
-        for date_type, date_string in date_formats.items():
-            date_formats[date_type] = (
-                '<span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-%s" title="%s">%s</span>'
-                % (date_type, datetime_string, date_string)
-            )
-        return date_formats
+        return {
+            key: f'<span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-{key}">{value}</span>'
+            for key, value in date_formats.items()
+        }
 
     @staticmethod
     def parse_git_ignore_revs(filename: str) -> List[str]:
@@ -244,21 +110,16 @@ class Util:
 
         Whitespace, blanklines and comments starting with # are all ignored.
         """
-        result = []
-
-        try:
-            with open(filename, "rt", encoding="utf-8") as f:
-                for line in f:
-                    line = line.split("#", 1)[0].strip()
-                    if not line:
-                        continue
-                    result.append(line)
-        except FileNotFoundError:
-            logger.error(f"File not found: {filename}")
-        except Exception as e:
-            logger.error(f"An error occurred while reading the file {filename}: {e}")
-
-        return result
+        if not os.path.exists(filename):
+            return []
+            
+        commit_hashes = []
+        with open(filename, 'r') as f:
+            for line in f:
+                line = line.strip()
+                if line and not line.startswith('#'):
+                    commit_hashes.append(line)
+        return commit_hashes
 
     def get_tag_name_for_commit(self, commit_hash: str) -> str:
         """
@@ -270,22 +131,12 @@ class Util:
         Returns:
             str: Tag name if found, otherwise empty string
         """
-        if not commit_hash:
-            return ""
-
         try:
-            for path, git in self.repo_cache.items():
-                try:
-                    # Check if there's a tag pointing to this commit
-                    tags = git.tag("--points-at", commit_hash, format="%(refname:short)")
-                    if tags:
-                        # Return first tag if multiple tags exist for the commit
-                        return tags.split("\n")[0]
-                except GitCommandError:
-                    # Continue checking other repositories in cache
-                    continue
-
-            return ""  # No tag found for this commit
+            repo = self._get_repo(self.mkdocs_dir)
+            for tag in repo.tags:
+                if tag.commit.hexsha == commit_hash:
+                    return tag.name
+            return ""
         except Exception as e:
-            logger.debug(f"Error getting tag for commit {commit_hash}: {str(e)}")
+            logger.warning(f"Could not get tag name for commit {commit_hash}: {str(e)}")
             return ""
