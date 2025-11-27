@@ -28,7 +28,7 @@ from packaging.version import Version
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
-class GitRevisionDateLocalizedPlugin(BasePlugin):
+class GitRevisionDateLocalizedPlugin():
     """
     Mkdocs plugin to add revision date from Git.
 
@@ -91,15 +91,14 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
             )
             logging.debug("Locale '%s' extracted from the custom theme: '%s'" % (theme_locale, custom_theme.name))
         elif "theme" in config and "locale" in config.get("theme"):
+            theme_locale = None
+            logging.debug("No locale found in theme configuration (or no custom theme set)")
+        else:
             custom_theme = config.get("theme")
             theme_locale = (
                 custom_theme.locale if Version(mkdocs_version) >= Version("1.6.0") else custom_theme._vars.get("locale")
             )
             logging.debug("Locale '%s' extracted from the custom theme: '%s'" % (theme_locale, custom_theme.name))
-
-        else:
-            theme_locale = None
-            logging.debug("No locale found in theme configuration (or no custom theme set)")
 
         # First prio: plugin locale
         if plugin_locale:
