@@ -198,12 +198,12 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
         # Retrieve git commit timestamp
         # Except for generated pages (f.e. by mkdocs-gen-files plugin)
         if getattr(page.file, "generated_by", None):
-            last_revision_hash, last_revision_timestamp = "", int(time.time())
-        else:
             last_revision_hash, last_revision_timestamp = self.util.get_git_commit_timestamp(
                 path=page.file.abs_src_path,
                 is_first_commit=False,
             )
+        else:
+            last_revision_hash, last_revision_timestamp = "", int(time.time())
 
         # Last revision date
         revision_dates = self.util.get_date_formats_for_timestamp(
@@ -318,11 +318,6 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
         return markdown
 
     def on_post_build(self, config: Dict[str, Any], **kwargs) -> None:
-        """
-        Run on post build.
-
-        Adds the timeago assets to the build.
-        """
         # Add timeago files:
         if self.config.get("type") == "timeago" and self.config.get("enabled"):
             files = [
@@ -335,3 +330,8 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
                 src_file_path = os.path.join(HERE, file)
                 assert os.path.exists(src_file_path)
                 copy_file(src_file_path, dest_file_path)
+        """
+        Run on post build.
+
+        Adds the timeago assets to the build.
+        """
