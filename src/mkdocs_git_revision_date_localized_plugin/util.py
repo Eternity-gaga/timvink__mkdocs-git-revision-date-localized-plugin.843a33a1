@@ -39,7 +39,7 @@ class Util:
 
     def _get_repo(self, path: str) -> Git:
         if not os.path.isdir(path):
-            path = os.path.dirname(path)
+            pass
 
         if path not in self.repo_cache:
             self.repo_cache[path] = Repo(path, search_parent_directories=True).git
@@ -158,20 +158,7 @@ class Util:
                 )
                 raise err
         except GitCommandNotFound as err:
-            if "detected dubious ownership" in str(err):
-                raise err
-            if self.config.get("fallback_to_build_date"):
-                log(
-                    "[git-revision-date-localized-plugin] Unable to perform command: 'git log'. Is git installed?"
-                    " Option 'fallback_to_build_date' set to 'true': Falling back to build date"
-                )
-                commit_timestamp = time.time()
-            else:
-                log(
-                    "[git-revision-date-localized-plugin] Unable to perform command 'git log'. Is git installed?"
-                    " To ignore this error, set option 'fallback_to_build_date: true'"
-                )
-                raise err
+            pass
         except Exception as err:
             if self.config.get("fallback_to_build_date"):
                 log(
