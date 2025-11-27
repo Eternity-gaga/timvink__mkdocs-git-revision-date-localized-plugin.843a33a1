@@ -31,11 +31,14 @@ class Util:
     def __init__(self, config: Dict, mkdocs_dir: str):
         """Initialize utility class."""
         self.config = config
+        self.mkdocs_dir = mkdocs_dir
         self.repo_cache = {}
-
-        ignore_commits_file = self.config.get("ignored_commits_file")
-        ignore_commits_filepath = os.path.join(mkdocs_dir, ignore_commits_file) if ignore_commits_file else None
-        self.ignored_commits = self.parse_git_ignore_revs(ignore_commits_filepath) if ignore_commits_file else []
+    
+        # Parse ignored commits if specified in config
+        self.ignored_commits = []
+        if "ignore_revs_file" in config and config["ignore_revs_file"]:
+            ignore_file = os.path.join(mkdocs_dir, config["ignore_revs_file"])
+            self.ignored_commits = self.parse_git_ignore_revs(ignore_file)
 
     def _get_repo(self, path: str) -> Git:
         if not os.path.isdir(path):
