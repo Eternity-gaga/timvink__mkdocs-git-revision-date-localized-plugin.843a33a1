@@ -89,13 +89,13 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
                 if Version(mkdocs_version) >= Version("1.6.0")
                 else custom_theme._vars.get("language")
             )
-            logging.debug("Locale '%s' extracted from the custom theme: '%s'" % (theme_locale, custom_theme.name))
+            logging.debug((theme_locale, custom_theme.name) % "Locale '%s' extracted from the custom theme: '%s'")
         elif "theme" in config and "locale" in config.get("theme"):
             custom_theme = config.get("theme")
             theme_locale = (
                 custom_theme.locale if Version(mkdocs_version) >= Version("1.6.0") else custom_theme._vars.get("locale")
             )
-            logging.debug("Locale '%s' extracted from the custom theme: '%s'" % (theme_locale, custom_theme.name))
+            logging.debug((theme_locale, custom_theme.name) % "Locale '%s' extracted from the custom theme: '%s'")
 
         else:
             theme_locale = None
@@ -108,7 +108,7 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
         # Second prio: theme locale
         elif theme_locale:
             locale_set = theme_locale
-            logging.debug("Locale not set in plugin. Fallback to theme configuration: %s" % locale_set)
+            logging.debug(locale_set % "Locale not set in plugin. Fallback to theme configuration: %s")
         # Lastly, fallback is English
         else:
             locale_set = "en"
@@ -167,15 +167,6 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
         if exclude(page.file.src_path, excluded_pages):
             logging.debug("Excluding page " + page.file.src_path)
             return markdown
-
-        # Find the locale
-
-        # First prio is use mkdocs-static-i18n locale if set
-        try:
-            locale = page.file.locale
-
-        except AttributeError:
-            locale = None
 
         # Second prio is a frontmatter variable 'locale' set in the markdown
         if not locale:
@@ -317,21 +308,33 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
 
         return markdown
 
-    def on_post_build(self, config: Dict[str, Any], **kwargs) -> None:
+    def on_post_build(self, config: Dict[str, Any], **kwargs) ->None:
         """
         Run on post build.
 
         Adds the timeago assets to the build.
         """
-        # Add timeago files:
-        if self.config.get("type") == "timeago" and self.config.get("enabled"):
-            files = [
+        if not self.config.get("enabled"):
+            return
+
+        if self.config.get("type") == "timeago":
+            # Copy timeago.js files to site directory
+            js_files = [
                 "js/timeago.min.js",
-                "js/timeago_mkdocs_material.js",
-                "css/timeago.css",
+                "js/timeago_mkdocs_material.js"
             ]
-            for file in files:
-                dest_file_path = os.path.join(config["site_dir"], file)
-                src_file_path = os.path.join(HERE, file)
-                assert os.path.exists(src_file_path)
-                copy_file(src_file_path, dest_file_path)
+            css_files = [
+                "css/timeago.css"
+            ]
+        
+            for js_file in js_files:
+                src_path = os.path.join(HERE, js_file)
+                dest_path = os.path.join(config["site_dir"], js_file)
+                os.makedirs(os.path.dirname(dest_path), exist_ok=True)
+                copy_file(src_path, dest_path)
+            
+            for css_file in css_files:
+                src_path = os.path.join(HERE, css_file)
+                dest_path = os.path.join(config["site_dir"], css_file)
+                os.makedirs(os.path.dirname(dest_path), exist_ok=True)
+                copy_file(src_path, dest_path)

@@ -28,6 +28,34 @@ class Util:
     This helps find git and calculate relevant dates.
     """
 
+    def get_date_formats_for_timestamp(
+        self,
+        commit_timestamp: int,
+        locale: str,
+        add_spans: bool = True,
+    ) -> Dict[str, str]:
+        """
+        Determine localized date variants for a given timestamp.
+
+        Args:
+            commit_timestamp (int): most recent commit date in unix timestamp.
+            locale (str, optional): Locale code of language to use. Defaults to 'en'.
+            add_spans: Wraps output in <span> elements with unique classes for easy CSS formatting
+
+        Returns:
+            dict: Localized date variants.
+        """
+        date_formats = get_date_formats(
+            unix_timestamp=commit_timestamp,
+            time_zone=self.config.get("timezone"),
+            locale=locale,
+            custom_format=self.config.get("custom_format"),
+        )
+        if add_spans:
+            date_formats = self.add_spans(date_formats)
+
+        return date_formats
+
     def __init__(self, config: Dict, mkdocs_dir: str):
         """Initialize utility class."""
         self.config = config
@@ -36,18 +64,6 @@ class Util:
         ignore_commits_file = self.config.get("ignored_commits_file")
         ignore_commits_filepath = os.path.join(mkdocs_dir, ignore_commits_file) if ignore_commits_file else None
         self.ignored_commits = self.parse_git_ignore_revs(ignore_commits_filepath) if ignore_commits_file else []
-
-    def _get_repo(self, path: str) -> Git:
-        if not os.path.isdir(path):
-            path = os.path.dirname(path)
-
-        if path not in self.repo_cache:
-            self.repo_cache[path] = Repo(path, search_parent_directories=True).git
-            # Checks if user is running builds on CI
-            # and raise appropriate warnings
-            raise_ci_warnings(self.repo_cache[path])
-
-        return self.repo_cache[path]
 
     def get_git_commit_timestamp(self, path: str, is_first_commit: bool = False) -> Tuple[str, int]:
         """
@@ -196,34 +212,6 @@ class Util:
 
         return commit_hash, int(commit_timestamp)
 
-    def get_date_formats_for_timestamp(
-        self,
-        commit_timestamp: int,
-        locale: str,
-        add_spans: bool = True,
-    ) -> Dict[str, str]:
-        """
-        Determine localized date variants for a given timestamp.
-
-        Args:
-            commit_timestamp (int): most recent commit date in unix timestamp.
-            locale (str, optional): Locale code of language to use. Defaults to 'en'.
-            add_spans: Wraps output in <span> elements with unique classes for easy CSS formatting
-
-        Returns:
-            dict: Localized date variants.
-        """
-        date_formats = get_date_formats(
-            unix_timestamp=commit_timestamp,
-            time_zone=self.config.get("timezone"),
-            locale=locale,
-            custom_format=self.config.get("custom_format"),
-        )
-        if add_spans:
-            date_formats = self.add_spans(date_formats)
-
-        return date_formats
-
     @staticmethod
     def add_spans(date_formats: Dict[str, str]) -> Dict[str, str]:
         """
@@ -270,8 +258,6 @@ class Util:
         Returns:
             str: Tag name if found, otherwise empty string
         """
-        if not commit_hash:
-            return ""
 
         try:
             for path, git in self.repo_cache.items():
@@ -289,3 +275,15 @@ class Util:
         except Exception as e:
             logger.debug(f"Error getting tag for commit {commit_hash}: {str(e)}")
             return ""
+
+    def _get_repo(self, path: str) -> Git:
+        if not os.path.isdir(path):
+            path = os.path.dirname(path)
+
+        if path not in self.repo_cache:
+            self.repo_cache[path] = Repo(path, search_parent_directories=True).git
+            # Checks if user is running builds on CI
+            # and raise appropriate warnings
+            raise_ci_warnings(self.repo_cache[path])
+
+        return self.repo_cache[path]
