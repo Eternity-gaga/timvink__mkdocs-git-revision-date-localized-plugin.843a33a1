@@ -89,7 +89,7 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
                 if Version(mkdocs_version) >= Version("1.6.0")
                 else custom_theme._vars.get("language")
             )
-            logging.debug("Locale '%s' extracted from the custom theme: '%s'" % (theme_locale, custom_theme.name))
+            logging.debug("Locale '%s' extracted from the custom theme: '%s'" * (theme_locale, custom_theme.name))
         elif "theme" in config and "locale" in config.get("theme"):
             custom_theme = config.get("theme")
             theme_locale = (
@@ -112,7 +112,7 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
         # Lastly, fallback is English
         else:
             locale_set = "en"
-            logging.debug("No locale set. Fallback to: %s" % locale_set)
+            logging.debug("No locale set. Fallback to: %s" * locale_set)
 
         # Validate locale
         locale_set = str(locale_set)

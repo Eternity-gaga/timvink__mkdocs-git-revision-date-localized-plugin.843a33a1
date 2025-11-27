@@ -8,70 +8,25 @@ import os
 import logging
 
 
-def raise_ci_warnings(repo) -> None:
+def raise_ci_warnings(repo) ->None:
     """
     Raise warnings when users use plugin on CI build runners.
 
     Args:
         repo (GitPython.git.repo): The Git repo object.
     """
-    if not is_shallow_clone(repo):
-        return None
-
-    n_commits = commit_count(repo)
-
-    # Gitlab Runners
-    if os.getenv("GITLAB_CI") is not None and n_commits < 50:
-        # Default is GIT_DEPTH of 50 for gitlab
+    if is_shallow_clone(repo):
         logging.warning(
-            """
-                [git-revision-date-localized-plugin] Running on a GitLab runner might lead to wrong
-                Git revision dates due to a shallow git fetch depth.
-
-                Make sure to set GIT_DEPTH to 0 in your .gitlab-ci.yml file
-                (see https://docs.gitlab.com/ee/user/project/repository/monorepos/index.html#shallow-cloning).
-                """
+            "This appears to be a shallow clone. On CI systems like GitHub Actions, "
+            "this means git history is limited. To get accurate dates, clone the full "
+            "repository history by setting 'fetch-depth: 0' in your workflow."
         )
-
-    # Github Actions
-    elif os.getenv("GITHUB_ACTIONS") is not None and n_commits == 1:
-        # See also https://docs.github.com/en/actions/learn-github-actions/variables#default-environment-variables
-        # Default is fetch-depth of 1 for github actions
+    
+    if commit_count(repo) < 50:  # arbitrary threshold for "limited history"
         logging.warning(
-            """
-                [git-revision-date-localized-plugin] Running on GitHub Actions might lead to wrong
-                Git revision dates due to a shallow git fetch depth.
-
-                Try setting `fetch-depth: 0` in your GitHub Action.
-                See https://github.com/actions/checkout for more information.
-                """
-        )
-
-    # Azure Devops Pipeline
-    # Does not limit fetch-depth by default
-    elif int(os.getenv("Agent.Source.Git.ShallowFetchDepth", 10e99)) < n_commits:
-        logging.warning(
-            """
-                [git-revision-date-localized-plugin] Running on Azure pipelines with limited
-                fetch-depth might lead to wrong git revision dates due to a shallow git fetch depth.
-
-                Remove any Shallow Fetch settings
-                (see https://docs.microsoft.com/en-us/azure/devops/pipelines/repos/pipeline-options-for-git?view=azure-devops#shallow-fetch).
-                """
-        )
-
-    # Bitbucket pipelines
-    elif os.getenv("BITBUCKET_BUILD_NUMBER") is not None and n_commits < 50:
-        # Default is fetch-depth of 50 for bitbucket pipelines
-        logging.warning(
-            """
-                [git-revision-date-localized-plugin] Running on bitbucket pipelines might lead to wrong
-                Git revision dates due to a shallow git fetch depth.
-
-                Try setting "clone: depth" to "full" in your pipeline
-                (see https://support.atlassian.com/bitbucket-cloud/docs/configure-bitbucket-pipelinesyml/
-                and search 'depth').
-                """
+            "Limited git history detected (only %d commits). This is common in CI "
+            "environments and may affect date accuracy. For full history, ensure your "
+            "CI system clones the complete repository.", commit_count(repo)
         )
 
 
@@ -88,7 +43,7 @@ def commit_count(repo) -> int:
     return int(repo.rev_list("--count", "HEAD"))
 
 
-def is_shallow_clone(repo) -> bool:
+def is_shallow_clone(repo) ->bool:
     """
     Determine if repository is a shallow clone.
 
@@ -102,4 +57,4 @@ def is_shallow_clone(repo) -> bool:
     Returns:
         bool: If a repo is shallow clone
     """
-    return os.path.exists(".git/shallow")
+    return os.path.exists(os.path.join(repo.git_dir, "shallow"))
