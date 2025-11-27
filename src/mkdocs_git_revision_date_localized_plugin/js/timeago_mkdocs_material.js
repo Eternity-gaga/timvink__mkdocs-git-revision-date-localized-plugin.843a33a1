@@ -2,18 +2,9 @@
 // used with mkdocs-material's instant loading feature
 
 function getLocale(element) {
-    var raw_locale = element.getAttribute('locale');
-    var locale = {
-        bn: 'bn_IN',
-        en: 'en_US',
-        hi: 'hi_IN',
-        id: 'id_ID',
-        nb: 'nb_NO',
-        nn: 'nn_NO',
-        pt: 'pt_BR',
-        zh: 'zh_CN'
-    }[raw_locale];
-    return locale ? locale : raw_locale;
+    return element.getAttribute('data-locale') || 
+           element.getAttribute('lang') || 
+           undefined;
 }
 
 if (typeof document$ !== "undefined") {
