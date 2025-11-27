@@ -272,20 +272,3 @@ class Util:
         """
         if not commit_hash:
             return ""
-
-        try:
-            for path, git in self.repo_cache.items():
-                try:
-                    # Check if there's a tag pointing to this commit
-                    tags = git.tag("--points-at", commit_hash, format="%(refname:short)")
-                    if tags:
-                        # Return first tag if multiple tags exist for the commit
-                        return tags.split("\n")[0]
-                except GitCommandError:
-                    # Continue checking other repositories in cache
-                    continue
-
-            return ""  # No tag found for this commit
-        except Exception as e:
-            logger.debug(f"Error getting tag for commit {commit_hash}: {str(e)}")
-            return ""
