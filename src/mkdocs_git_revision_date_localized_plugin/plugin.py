@@ -168,15 +168,6 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
             logging.debug("Excluding page " + page.file.src_path)
             return markdown
 
-        # Find the locale
-
-        # First prio is use mkdocs-static-i18n locale if set
-        try:
-            locale = page.file.locale
-
-        except AttributeError:
-            locale = None
-
         # Second prio is a frontmatter variable 'locale' set in the markdown
         if not locale:
             if "locale" in page.meta:
@@ -304,8 +295,6 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
         creation_dates_raw = self.util.get_date_formats_for_timestamp(
             first_revision_timestamp, locale=locale, add_spans=False
         )
-        for date_type, date_string in creation_dates_raw.items():
-            page.meta["git_creation_date_localized_raw_%s" % date_type] = date_string
 
         # Replace any occurances in markdown page
         markdown = re.sub(
@@ -330,8 +319,3 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
                 "js/timeago_mkdocs_material.js",
                 "css/timeago.css",
             ]
-            for file in files:
-                dest_file_path = os.path.join(config["site_dir"], file)
-                src_file_path = os.path.join(HERE, file)
-                assert os.path.exists(src_file_path)
-                copy_file(src_file_path, dest_file_path)
