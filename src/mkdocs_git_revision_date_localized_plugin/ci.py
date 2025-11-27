@@ -75,7 +75,7 @@ def raise_ci_warnings(repo) -> None:
         )
 
 
-def commit_count(repo) -> int:
+def commit_count(repo) ->int:
     """
     Determine the number of commits in a repository.
 
@@ -85,7 +85,7 @@ def commit_count(repo) -> int:
     Returns:
         count (int): Number of commits.
     """
-    return int(repo.rev_list("--count", "HEAD"))
+    return int(repo.git.rev_list('--count', 'HEAD'))
 
 
 def is_shallow_clone(repo) -> bool:
