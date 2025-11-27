@@ -89,7 +89,7 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
                 if Version(mkdocs_version) >= Version("1.6.0")
                 else custom_theme._vars.get("language")
             )
-            logging.debug("Locale '%s' extracted from the custom theme: '%s'" % (theme_locale, custom_theme.name))
+            logging.debug("Locale '%s' extracted from the custom theme: '%s'" * (theme_locale, custom_theme.name))
         elif "theme" in config and "locale" in config.get("theme"):
             custom_theme = config.get("theme")
             theme_locale = (
@@ -112,7 +112,7 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
         # Lastly, fallback is English
         else:
             locale_set = "en"
-            logging.debug("No locale set. Fallback to: %s" % locale_set)
+            logging.debug("No locale set. Fallback to: %s" * locale_set)
 
         # Validate locale
         locale_set = str(locale_set)
@@ -139,7 +139,8 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
 
         return config
 
-    def on_page_markdown(self, markdown: str, page: Page, config: config_options.Config, files, **kwargs) -> str:
+    def on_page_markdown(self, markdown: str, page: Page, config:
+        config_options.Config, files, **kwargs) ->str:
         """
         Replace jinja2 tags in markdown and templates with the localized dates.
 
@@ -162,158 +163,85 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
         if not self.config.get("enabled"):
             return markdown
 
-        # Exclude pages specified in config
-        excluded_pages = self.config.get("exclude", [])
-        if exclude(page.file.src_path, excluded_pages):
-            logging.debug("Excluding page " + page.file.src_path)
+        # Check if page should be excluded
+        if exclude(page.file.src_path, self.config.get("exclude")):
+            logging.debug(f"Excluded {page.file.src_path} from git-revision-date-localized")
             return markdown
 
-        # Find the locale
-
-        # First prio is use mkdocs-static-i18n locale if set
+        # Get git commit timestamp for this page
         try:
-            locale = page.file.locale
-
-        except AttributeError:
-            locale = None
-
-        # Second prio is a frontmatter variable 'locale' set in the markdown
-        if not locale:
-            if "locale" in page.meta:
-                locale = page.meta["locale"]
-
-        # Finally, if no page locale set, we take the locale determined on_config()
-        if not locale:
-            locale = self.config.get("locale")
-
-        # MkDocs supports 2-letter and 5-letter locales
-        # https://www.mkdocs.org/user-guide/localizing-your-theme/#supported-locales
-        # We need the 2 letter variant
-        if len(locale) == 5:
-            locale = locale[:2]
-        assert len(locale) == 2, (
-            "locale must be a 2 letter code, see https://en.wikipedia.org/wiki/List_of_ISO_639-1_codes"
-        )
-
-        # Retrieve git commit timestamp
-        # Except for generated pages (f.e. by mkdocs-gen-files plugin)
-        if getattr(page.file, "generated_by", None):
-            last_revision_hash, last_revision_timestamp = "", int(time.time())
-        else:
-            last_revision_hash, last_revision_timestamp = self.util.get_git_commit_timestamp(
-                path=page.file.abs_src_path,
-                is_first_commit=False,
+            revision_hash, revision_timestamp = self.util.get_git_commit_timestamp(
+                page.file.abs_src_path,
+                follow=self.config.get("enable_git_follow"),
+                ignored_commits_file=self.config.get("ignored_commits_file")
             )
+        except Exception as e:
+            if self.config.get("strict"):
+                raise e
+            logging.warning(f"Could not get git revision date for {page.file.src_path}: {str(e)}")
+            revision_hash = None
+            revision_timestamp = None
 
-        # Last revision date
-        revision_dates = self.util.get_date_formats_for_timestamp(
-            last_revision_timestamp, locale=locale, add_spans=True
-        )
-        revision_date = revision_dates[self.config["type"]]
+        # Get creation date if enabled
+        creation_timestamp = None
+        if self.config.get("enable_creation_date"):
+            try:
+                _, creation_timestamp = self.util.get_git_commit_timestamp(
+                    page.file.abs_src_path,
+                    first_commit=True,
+                    follow=self.config.get("enable_git_follow"),
+                    ignored_commits_file=self.config.get("ignored_commits_file")
+                )
+            except Exception as e:
+                if self.config.get("strict"):
+                    raise e
+                logging.warning(f"Could not get git creation date for {page.file.src_path}: {str(e)}")
 
-        # timeago output is dynamic, which breaks when you print a page
-        # This ensures fallback to type "iso_date"
-        # controlled via CSS (see on_post_build() event)
-        if self.config["type"] == "timeago":
-            revision_date += revision_dates["iso_date"]
+        # Fallback to build date if enabled and no git date found
+        if (revision_timestamp is None and self.config.get("fallback_to_build_date")):
+            revision_timestamp = int(time.time())
+            revision_hash = "build_date"
+            logging.debug(f"Using build date as fallback for {page.file.src_path}")
 
-        # Add to page meta information, for developers
-        # Include variants without the CSS <span> elements (raw date strings)
-        page.meta["git_revision_date_localized"] = revision_date
-        page.meta["git_revision_date_localized_hash"] = last_revision_hash
-        page.meta["git_revision_date_localized_tag"] = self.util.get_tag_name_for_commit(last_revision_hash)
-        revision_dates_raw = self.util.get_date_formats_for_timestamp(
-            last_revision_timestamp, locale=locale, add_spans=False
-        )
-        for date_type, date_string in revision_dates_raw.items():
-            page.meta["git_revision_date_localized_raw_%s" % date_type] = date_string
-
-        # Replace any occurances in markdown page
-        markdown = re.sub(
-            r"\{\{\s*git_revision_date_localized\s*\}\}",
-            revision_date,
-            markdown,
-            flags=re.IGNORECASE,
-        )
-
-        # Also add site last updated information, for developers
-        page.meta["git_site_revision_date_localized_hash"] = self.last_site_revision_hash
-        page.meta["git_site_revision_date_localized_tag"] = self.util.get_tag_name_for_commit(
-            self.last_site_revision_hash
-        )
-        site_dates = self.util.get_date_formats_for_timestamp(
-            self.last_site_revision_timestamp, locale=locale, add_spans=True
-        )
-        site_date = site_dates[self.config["type"]]
-        if self.config["type"] == "timeago":
-            site_date += site_dates["iso_date"]
-        page.meta["git_site_revision_date_localized"] = site_date
-        site_dates_raw = self.util.get_date_formats_for_timestamp(
-            self.last_site_revision_timestamp, locale=locale, add_spans=False
-        )
-        for date_type, date_string in site_dates_raw.items():
-            page.meta["git_site_revision_date_localized_raw_%s" % date_type] = date_string
-
-        # Replace any occurances in markdown page
-        markdown = re.sub(
-            r"\{\{\s*git_site_revision_date_localized\s*\}\}",
-            site_date,
-            markdown,
-            flags=re.IGNORECASE,
-        )
-
-        # If creation date not enabled, return markdown
-        # This is for speed: prevents another `git log` operation each file
-        if not self.config.get("enable_creation_date"):
-            return markdown
-
-        # Retrieve git commit timestamp
-        # Except for generated pages (f.e. by mkdocs-gen-files plugin)
-        if getattr(page.file, "generated_by", None):
-            first_revision_hash, first_revision_timestamp = "", int(time.time())
-        else:
-            first_revision_hash, first_revision_timestamp = self.util.get_git_commit_timestamp(
-                path=page.file.abs_src_path,
-                is_first_commit=True,
+        # Format the dates
+        if revision_timestamp is not None:
+            formatted_date = self.util.get_date_formatted(
+                revision_timestamp,
+                self.config.get("type"),
+                self.config.get("locale"),
+                self.config.get("custom_format"),
+                self.config.get("timezone")
             )
+            markdown = markdown.replace("{{ git_revision_date }}", formatted_date)
+            markdown = markdown.replace("{{ git_revision_date_localized }}", formatted_date)
+            markdown = markdown.replace("{{ git_revision_date_localized_raw }}", str(revision_timestamp))
+            markdown = markdown.replace("{{ git_revision_hash }}", str(revision_hash))
 
-        if first_revision_timestamp > last_revision_timestamp:
-            # See also https://github.com/timvink/mkdocs-git-revision-date-localized-plugin/issues/111
-            msg = "First revision timestamp is older than last revision timestamp for page %s. " % page.file.src_path
-            msg += "This can be due to a quick in `git` follow behaviour. You can try to set `enable_git_follow: false` in the plugin configuration."
-            logging.warning(msg)
-            first_revision_hash, first_revision_timestamp = last_revision_hash, last_revision_timestamp
+        if creation_timestamp is not None:
+            formatted_creation_date = self.util.get_date_formatted(
+                creation_timestamp,
+                self.config.get("type"),
+                self.config.get("locale"),
+                self.config.get("custom_format"),
+                self.config.get("timezone")
+            )
+            markdown = markdown.replace("{{ git_creation_date }}", formatted_creation_date)
+            markdown = markdown.replace("{{ git_creation_date_localized }}", formatted_creation_date)
+            markdown = markdown.replace("{{ git_creation_date_localized_raw }}", str(creation_timestamp))
 
-        # Creation date formats
-        creation_dates = self.util.get_date_formats_for_timestamp(
-            first_revision_timestamp, locale=locale, add_spans=True
-        )
-        creation_date = creation_dates[self.config["type"]]
-
-        # timeago output is dynamic, which breaks when you print a page
-        # This ensures fallback to type "iso_date"
-        # controlled via CSS (see on_post_build() event)
-        if self.config["type"] == "timeago":
-            creation_date += creation_dates["iso_date"]
-
-        # Add to page meta information, for developers
-        # Include variants without the CSS <span> elements (raw date strings)
-        page.meta["git_creation_date_localized_hash"] = first_revision_hash
-        page.meta["git_creation_date_localized_tag"] = self.util.get_tag_name_for_commit(first_revision_hash)
-        page.meta["git_creation_date_localized"] = creation_date
-        creation_dates_raw = self.util.get_date_formats_for_timestamp(
-            first_revision_timestamp, locale=locale, add_spans=False
-        )
-        for date_type, date_string in creation_dates_raw.items():
-            page.meta["git_creation_date_localized_raw_%s" % date_type] = date_string
-
-        # Replace any occurances in markdown page
-        markdown = re.sub(
-            r"\{\{\s*git_creation_date_localized\s*\}\}",
-            creation_date,
-            markdown,
-            flags=re.IGNORECASE,
-        )
+        # Add site-wide revision date
+        if self.last_site_revision_timestamp is not None:
+            formatted_site_date = self.util.get_date_formatted(
+                self.last_site_revision_timestamp,
+                self.config.get("type"),
+                self.config.get("locale"),
+                self.config.get("custom_format"),
+                self.config.get("timezone")
+            )
+            markdown = markdown.replace("{{ git_site_revision_date }}", formatted_site_date)
+            markdown = markdown.replace("{{ git_site_revision_date_localized }}", formatted_site_date)
+            markdown = markdown.replace("{{ git_site_revision_date_localized_raw }}", str(self.last_site_revision_timestamp))
+            markdown = markdown.replace("{{ git_site_revision_hash }}", str(self.last_site_revision_hash))
 
         return markdown
 
