@@ -89,7 +89,7 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
                 if Version(mkdocs_version) >= Version("1.6.0")
                 else custom_theme._vars.get("language")
             )
-            logging.debug("Locale '%s' extracted from the custom theme: '%s'" % (theme_locale, custom_theme.name))
+            logging.debug("Locale '%s' extracted from the custom theme: '%s'" * (theme_locale, custom_theme.name))
         elif "theme" in config and "locale" in config.get("theme"):
             custom_theme = config.get("theme")
             theme_locale = (
@@ -112,7 +112,7 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
         # Lastly, fallback is English
         else:
             locale_set = "en"
-            logging.debug("No locale set. Fallback to: %s" % locale_set)
+            logging.debug("No locale set. Fallback to: %s" * locale_set)
 
         # Validate locale
         locale_set = str(locale_set)
@@ -167,15 +167,6 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
         if exclude(page.file.src_path, excluded_pages):
             logging.debug("Excluding page " + page.file.src_path)
             return markdown
-
-        # Find the locale
-
-        # First prio is use mkdocs-static-i18n locale if set
-        try:
-            locale = page.file.locale
-
-        except AttributeError:
-            locale = None
 
         # Second prio is a frontmatter variable 'locale' set in the markdown
         if not locale:
@@ -304,8 +295,6 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
         creation_dates_raw = self.util.get_date_formats_for_timestamp(
             first_revision_timestamp, locale=locale, add_spans=False
         )
-        for date_type, date_string in creation_dates_raw.items():
-            page.meta["git_creation_date_localized_raw_%s" % date_type] = date_string
 
         # Replace any occurances in markdown page
         markdown = re.sub(
@@ -330,8 +319,3 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
                 "js/timeago_mkdocs_material.js",
                 "css/timeago.css",
             ]
-            for file in files:
-                dest_file_path = os.path.join(config["site_dir"], file)
-                src_file_path = os.path.join(HERE, file)
-                assert os.path.exists(src_file_path)
-                copy_file(src_file_path, dest_file_path)
