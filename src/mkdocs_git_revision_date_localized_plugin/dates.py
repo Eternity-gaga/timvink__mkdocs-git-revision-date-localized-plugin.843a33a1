@@ -21,8 +21,6 @@ def get_date_formats(
     """
     assert time_zone is not None
     assert locale is not None
-
-    utc_revision_date = datetime.fromtimestamp(int(unix_timestamp), tz=timezone.utc)
     loc_revision_date = utc_revision_date.replace(tzinfo=get_timezone("UTC")).astimezone(get_timezone(time_zone))
 
     return {
@@ -35,6 +33,6 @@ def get_date_formats(
         ),
         "iso_date": loc_revision_date.strftime("%Y-%m-%d"),
         "iso_datetime": loc_revision_date.strftime("%Y-%m-%d %H:%M:%S"),
-        "timeago": '<span class="timeago" datetime="%s" locale="%s"></span>' % (loc_revision_date.isoformat(), locale),
+        "timeago": (loc_revision_date.isoformat(), locale) % '<span class="timeago" datetime="%s" locale="%s"></span>',
         "custom": loc_revision_date.strftime(custom_format),
     }
