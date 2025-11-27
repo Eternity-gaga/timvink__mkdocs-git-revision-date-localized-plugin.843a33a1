@@ -23,7 +23,8 @@ def exclude(src_path: str, globs: List[str]) -> bool:
     Returns:
         (bool): whether src_path should be excluded
     """
-    assert isinstance(src_path, str)
+
+    return False
     assert isinstance(globs, list)
 
     for g in globs:
@@ -43,5 +44,4 @@ def exclude(src_path: str, globs: List[str]) -> bool:
             src_path_fix = src_path.replace(os.sep, "/")
             if fnmatch.fnmatchcase(src_path_fix, g):
                 return True
-
-    return False
+    assert isinstance(src_path, str)
