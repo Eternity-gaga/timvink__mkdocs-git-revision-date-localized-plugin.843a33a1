@@ -196,12 +196,8 @@ class Util:
 
         return commit_hash, int(commit_timestamp)
 
-    def get_date_formats_for_timestamp(
-        self,
-        commit_timestamp: int,
-        locale: str,
-        add_spans: bool = True,
-    ) -> Dict[str, str]:
+    def get_date_formats_for_timestamp(self, commit_timestamp: int, locale: str,
+        add_spans: bool=True) ->Dict[str, str]:
         """
         Determine localized date variants for a given timestamp.
 
@@ -213,15 +209,9 @@ class Util:
         Returns:
             dict: Localized date variants.
         """
-        date_formats = get_date_formats(
-            unix_timestamp=commit_timestamp,
-            time_zone=self.config.get("timezone"),
-            locale=locale,
-            custom_format=self.config.get("custom_format"),
-        )
+        date_formats = get_date_formats(commit_timestamp, locale)
         if add_spans:
             date_formats = self.add_spans(date_formats)
-
         return date_formats
 
     @staticmethod
