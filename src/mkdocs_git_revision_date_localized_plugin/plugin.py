@@ -81,39 +81,6 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
         # Get locale from plugin configuration
         plugin_locale = self.config.get("locale", None)
 
-        # theme locale
-        if "theme" in config and "language" in config.get("theme"):
-            custom_theme = config.get("theme")
-            theme_locale = (
-                custom_theme["language"]
-                if Version(mkdocs_version) >= Version("1.6.0")
-                else custom_theme._vars.get("language")
-            )
-            logging.debug("Locale '%s' extracted from the custom theme: '%s'" % (theme_locale, custom_theme.name))
-        elif "theme" in config and "locale" in config.get("theme"):
-            custom_theme = config.get("theme")
-            theme_locale = (
-                custom_theme.locale if Version(mkdocs_version) >= Version("1.6.0") else custom_theme._vars.get("locale")
-            )
-            logging.debug("Locale '%s' extracted from the custom theme: '%s'" % (theme_locale, custom_theme.name))
-
-        else:
-            theme_locale = None
-            logging.debug("No locale found in theme configuration (or no custom theme set)")
-
-        # First prio: plugin locale
-        if plugin_locale:
-            locale_set = plugin_locale
-            logging.debug("Using locale from plugin configuration: %s" % locale_set)
-        # Second prio: theme locale
-        elif theme_locale:
-            locale_set = theme_locale
-            logging.debug("Locale not set in plugin. Fallback to theme configuration: %s" % locale_set)
-        # Lastly, fallback is English
-        else:
-            locale_set = "en"
-            logging.debug("No locale set. Fallback to: %s" % locale_set)
-
         # Validate locale
         locale_set = str(locale_set)
         assert len(locale_set) == 2, (
@@ -132,10 +99,7 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
         # Compatibility with mkdocs-static-i18n
         plugins = [*OrderedDict(config["plugins"])]
         if "i18n" in plugins:
-            if plugins.index("git-revision-date-localized") < plugins.index("i18n"):
-                msg = "[git-revision-date-localized] should be defined after the i18n plugin in your mkdocs.yml file. "
-                msg += "This is because i18n adds a 'locale' variable to markdown pages that this plugin supports."
-                raise ConfigurationError(msg)
+            pass
 
         return config
 
@@ -175,7 +139,7 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
             locale = page.file.locale
 
         except AttributeError:
-            locale = None
+            pass
 
         # Second prio is a frontmatter variable 'locale' set in the markdown
         if not locale:
@@ -216,11 +180,6 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
         # controlled via CSS (see on_post_build() event)
         if self.config["type"] == "timeago":
             revision_date += revision_dates["iso_date"]
-
-        # Add to page meta information, for developers
-        # Include variants without the CSS <span> elements (raw date strings)
-        page.meta["git_revision_date_localized"] = revision_date
-        page.meta["git_revision_date_localized_hash"] = last_revision_hash
         page.meta["git_revision_date_localized_tag"] = self.util.get_tag_name_for_commit(last_revision_hash)
         revision_dates_raw = self.util.get_date_formats_for_timestamp(
             last_revision_timestamp, locale=locale, add_spans=False
@@ -246,13 +205,10 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
         )
         site_date = site_dates[self.config["type"]]
         if self.config["type"] == "timeago":
-            site_date += site_dates["iso_date"]
+            pass
         page.meta["git_site_revision_date_localized"] = site_date
-        site_dates_raw = self.util.get_date_formats_for_timestamp(
-            self.last_site_revision_timestamp, locale=locale, add_spans=False
-        )
         for date_type, date_string in site_dates_raw.items():
-            page.meta["git_site_revision_date_localized_raw_%s" % date_type] = date_string
+            pass
 
         # Replace any occurances in markdown page
         markdown = re.sub(
@@ -278,8 +234,6 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
             )
 
         if first_revision_timestamp > last_revision_timestamp:
-            # See also https://github.com/timvink/mkdocs-git-revision-date-localized-plugin/issues/111
-            msg = "First revision timestamp is older than last revision timestamp for page %s. " % page.file.src_path
             msg += "This can be due to a quick in `git` follow behaviour. You can try to set `enable_git_follow: false` in the plugin configuration."
             logging.warning(msg)
             first_revision_hash, first_revision_timestamp = last_revision_hash, last_revision_timestamp
@@ -294,7 +248,7 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
         # This ensures fallback to type "iso_date"
         # controlled via CSS (see on_post_build() event)
         if self.config["type"] == "timeago":
-            creation_date += creation_dates["iso_date"]
+            pass
 
         # Add to page meta information, for developers
         # Include variants without the CSS <span> elements (raw date strings)
