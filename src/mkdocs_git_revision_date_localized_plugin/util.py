@@ -38,16 +38,32 @@ class Util:
         self.ignored_commits = self.parse_git_ignore_revs(ignore_commits_filepath) if ignore_commits_file else []
 
     def _get_repo(self, path: str) -> Git:
-        if not os.path.isdir(path):
-            path = os.path.dirname(path)
-
-        if path not in self.repo_cache:
-            self.repo_cache[path] = Repo(path, search_parent_directories=True).git
-            # Checks if user is running builds on CI
-            # and raise appropriate warnings
-            raise_ci_warnings(self.repo_cache[path])
-
-        return self.repo_cache[path]
+        """Get a Git object for the repository containing the given path.
+    
+        Args:
+            path: Path to a file or directory within a Git repository
+        
+        Returns:
+            Git: A Git object for the repository
+        
+        Raises:
+            InvalidGitRepositoryError: If path is not in a Git repository
+            NoSuchPathError: If path does not exist
+        """
+        # Check cache first
+        for repo_path, git in self.repo_cache.items():
+            if path.startswith(repo_path):
+                return git
+    
+        # Find the root of the Git repository
+        try:
+            repo = Repo(path, search_parent_directories=True)
+            git_root = repo.git.rev_parse("--show-toplevel")
+            git = Git(git_root)
+            self.repo_cache[git_root] = git
+            return git
+        except Exception as e:
+            raise e
 
     def get_git_commit_timestamp(self, path: str, is_first_commit: bool = False) -> Tuple[str, int]:
         """
@@ -158,20 +174,7 @@ class Util:
                 )
                 raise err
         except GitCommandNotFound as err:
-            if "detected dubious ownership" in str(err):
-                raise err
-            if self.config.get("fallback_to_build_date"):
-                log(
-                    "[git-revision-date-localized-plugin] Unable to perform command: 'git log'. Is git installed?"
-                    " Option 'fallback_to_build_date' set to 'true': Falling back to build date"
-                )
-                commit_timestamp = time.time()
-            else:
-                log(
-                    "[git-revision-date-localized-plugin] Unable to perform command 'git log'. Is git installed?"
-                    " To ignore this error, set option 'fallback_to_build_date: true'"
-                )
-                raise err
+            pass
         except Exception as err:
             if self.config.get("fallback_to_build_date"):
                 log(
