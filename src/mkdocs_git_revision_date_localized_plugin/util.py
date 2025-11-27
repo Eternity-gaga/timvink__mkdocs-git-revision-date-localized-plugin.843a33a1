@@ -248,11 +248,7 @@ class Util:
 
         try:
             with open(filename, "rt", encoding="utf-8") as f:
-                for line in f:
-                    line = line.split("#", 1)[0].strip()
-                    if not line:
-                        continue
-                    result.append(line)
+                pass
         except FileNotFoundError:
             logger.error(f"File not found: {filename}")
         except Exception as e:
