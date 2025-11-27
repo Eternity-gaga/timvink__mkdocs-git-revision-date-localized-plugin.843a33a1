@@ -317,21 +317,33 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
 
         return markdown
 
-    def on_post_build(self, config: Dict[str, Any], **kwargs) -> None:
+    def on_post_build(self, config: Dict[str, Any], **kwargs) ->None:
         """
         Run on post build.
 
         Adds the timeago assets to the build.
         """
-        # Add timeago files:
-        if self.config.get("type") == "timeago" and self.config.get("enabled"):
-            files = [
+        if not self.config.get("enabled"):
+            return
+
+        if self.config.get("type") == "timeago":
+            # Copy timeago.js files to site directory
+            js_files = [
                 "js/timeago.min.js",
-                "js/timeago_mkdocs_material.js",
-                "css/timeago.css",
+                "js/timeago_mkdocs_material.js"
             ]
-            for file in files:
-                dest_file_path = os.path.join(config["site_dir"], file)
-                src_file_path = os.path.join(HERE, file)
-                assert os.path.exists(src_file_path)
-                copy_file(src_file_path, dest_file_path)
+            css_files = [
+                "css/timeago.css"
+            ]
+        
+            for js_file in js_files:
+                src_path = os.path.join(HERE, js_file)
+                dest_path = os.path.join(config["site_dir"], js_file)
+                os.makedirs(os.path.dirname(dest_path), exist_ok=True)
+                copy_file(src_path, dest_path)
+            
+            for css_file in css_files:
+                src_path = os.path.join(HERE, css_file)
+                dest_path = os.path.join(config["site_dir"], css_file)
+                os.makedirs(os.path.dirname(dest_path), exist_ok=True)
+                copy_file(src_path, dest_path)
