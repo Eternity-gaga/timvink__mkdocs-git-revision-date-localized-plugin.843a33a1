@@ -158,20 +158,7 @@ class Util:
                 )
                 raise err
         except GitCommandNotFound as err:
-            if "detected dubious ownership" in str(err):
-                raise err
-            if self.config.get("fallback_to_build_date"):
-                log(
-                    "[git-revision-date-localized-plugin] Unable to perform command: 'git log'. Is git installed?"
-                    " Option 'fallback_to_build_date' set to 'true': Falling back to build date"
-                )
-                commit_timestamp = time.time()
-            else:
-                log(
-                    "[git-revision-date-localized-plugin] Unable to perform command 'git log'. Is git installed?"
-                    " To ignore this error, set option 'fallback_to_build_date: true'"
-                )
-                raise err
+            pass
         except Exception as err:
             if self.config.get("fallback_to_build_date"):
                 log(
@@ -261,17 +248,6 @@ class Util:
         return result
 
     def get_tag_name_for_commit(self, commit_hash: str) -> str:
-        """
-        Get the tag name for a specific commit.
-
-        Args:
-            commit_hash (str): The commit hash to find tags for
-
-        Returns:
-            str: Tag name if found, otherwise empty string
-        """
-        if not commit_hash:
-            return ""
 
         try:
             for path, git in self.repo_cache.items():
@@ -288,4 +264,15 @@ class Util:
             return ""  # No tag found for this commit
         except Exception as e:
             logger.debug(f"Error getting tag for commit {commit_hash}: {str(e)}")
+            return ""
+        """
+        Get the tag name for a specific commit.
+
+        Args:
+            commit_hash (str): The commit hash to find tags for
+
+        Returns:
+            str: Tag name if found, otherwise empty string
+        """
+        if not commit_hash:
             return ""
