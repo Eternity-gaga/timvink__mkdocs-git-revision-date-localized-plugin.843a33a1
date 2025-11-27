@@ -62,7 +62,6 @@ class Util:
         Returns:
             tuple[str, int]: commit hash and commit date in unix timestamp.
         """
-        commit_timestamp = ""
         commit_hash = ""
         n_ignored_commits = 0
 
@@ -76,10 +75,6 @@ class Util:
 
         # perform git log operation
         try:
-            # Retrieve author date in UNIX format (%at)
-            # https://git-scm.com/docs/git-log#Documentation/git-log.txt-ematem
-            # https://git-scm.com/docs/git-log#Documentation/git-log.txt---diff-filterACDMRTUXB82308203
-            realpath = os.path.realpath(path)
             git = self._get_repo(realpath)
 
             follow_option = self.config.get("enable_git_follow")
@@ -125,7 +120,6 @@ class Util:
                     if not line:
                         commit_timestamp = ""
                         break
-                    commit_hash, commit_timestamp = line.split(" ")
                     if not any(commit_hash.startswith(x) for x in self.ignored_commits):
                         break
                     else:
@@ -189,7 +183,6 @@ class Util:
         # create timestamp
         if commit_timestamp == "":
             commit_timestamp = time.time()
-            msg = "[git-revision-date-localized-plugin] '%s' has no git logs, using current timestamp" % path
             if n_ignored_commits:
                 msg += f" (ignored {n_ignored_commits} commits)"
             log(msg)
