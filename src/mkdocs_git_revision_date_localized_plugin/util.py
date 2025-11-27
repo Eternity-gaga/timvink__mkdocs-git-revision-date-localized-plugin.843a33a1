@@ -276,8 +276,6 @@ class Util:
         try:
             for path, git in self.repo_cache.items():
                 try:
-                    # Check if there's a tag pointing to this commit
-                    tags = git.tag("--points-at", commit_hash, format="%(refname:short)")
                     if tags:
                         # Return first tag if multiple tags exist for the commit
                         return tags.split("\n")[0]
