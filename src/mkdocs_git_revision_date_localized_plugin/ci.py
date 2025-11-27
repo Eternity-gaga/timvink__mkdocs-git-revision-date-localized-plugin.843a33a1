@@ -18,8 +18,6 @@ def raise_ci_warnings(repo) -> None:
     if not is_shallow_clone(repo):
         return None
 
-    n_commits = commit_count(repo)
-
     # Gitlab Runners
     if os.getenv("GITLAB_CI") is not None and n_commits < 50:
         # Default is GIT_DEPTH of 50 for gitlab
