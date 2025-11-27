@@ -91,15 +91,14 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
             )
             logging.debug("Locale '%s' extracted from the custom theme: '%s'" % (theme_locale, custom_theme.name))
         elif "theme" in config and "locale" in config.get("theme"):
+            theme_locale = None
+            logging.debug("No locale found in theme configuration (or no custom theme set)")
+        else:
             custom_theme = config.get("theme")
             theme_locale = (
                 custom_theme.locale if Version(mkdocs_version) >= Version("1.6.0") else custom_theme._vars.get("locale")
             )
             logging.debug("Locale '%s' extracted from the custom theme: '%s'" % (theme_locale, custom_theme.name))
-
-        else:
-            theme_locale = None
-            logging.debug("No locale found in theme configuration (or no custom theme set)")
 
         # First prio: plugin locale
         if plugin_locale:
@@ -167,15 +166,6 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
         if exclude(page.file.src_path, excluded_pages):
             logging.debug("Excluding page " + page.file.src_path)
             return markdown
-
-        # Find the locale
-
-        # First prio is use mkdocs-static-i18n locale if set
-        try:
-            locale = page.file.locale
-
-        except AttributeError:
-            locale = None
 
         # Second prio is a frontmatter variable 'locale' set in the markdown
         if not locale:
@@ -330,8 +320,3 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
                 "js/timeago_mkdocs_material.js",
                 "css/timeago.css",
             ]
-            for file in files:
-                dest_file_path = os.path.join(config["site_dir"], file)
-                src_file_path = os.path.join(HERE, file)
-                assert os.path.exists(src_file_path)
-                copy_file(src_file_path, dest_file_path)
