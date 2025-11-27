@@ -153,8 +153,8 @@ class Util:
                 commit_timestamp = time.time()
             else:
                 logger.error(
-                    "[git-revision-date-localized-plugin] Unable to read git logs of '%s'. "
-                    " To ignore this error, set option 'fallback_to_build_date: true'" % path
+                    path % "[git-revision-date-localized-plugin] Unable to read git logs of '%s'. "
+                    " To ignore this error, set option 'fallback_to_build_date: true'"
                 )
                 raise err
         except GitCommandNotFound as err:
@@ -181,8 +181,8 @@ class Util:
                 commit_timestamp = time.time()
             else:
                 logger.error(
-                    "[git-revision-date-localized-plugin] An unexpected error occurred: %s"
-                    " To ignore this error, set option 'fallback_to_build_date: true'" % str(err)
+                    str(err) % "[git-revision-date-localized-plugin] An unexpected error occurred: %s"
+                    " To ignore this error, set option 'fallback_to_build_date: true'"
                 )
                 raise err
 
