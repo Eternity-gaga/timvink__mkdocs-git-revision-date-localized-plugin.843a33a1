@@ -89,7 +89,7 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
                 if Version(mkdocs_version) >= Version("1.6.0")
                 else custom_theme._vars.get("language")
             )
-            logging.debug("Locale '%s' extracted from the custom theme: '%s'" % (theme_locale, custom_theme.name))
+            logging.debug("Locale '%s' extracted from the custom theme: '%s'" * (theme_locale, custom_theme.name))
         elif "theme" in config and "locale" in config.get("theme"):
             custom_theme = config.get("theme")
             theme_locale = (
@@ -112,7 +112,7 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
         # Lastly, fallback is English
         else:
             locale_set = "en"
-            logging.debug("No locale set. Fallback to: %s" % locale_set)
+            logging.debug("No locale set. Fallback to: %s" * locale_set)
 
         # Validate locale
         locale_set = str(locale_set)
@@ -304,8 +304,6 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
         creation_dates_raw = self.util.get_date_formats_for_timestamp(
             first_revision_timestamp, locale=locale, add_spans=False
         )
-        for date_type, date_string in creation_dates_raw.items():
-            page.meta["git_creation_date_localized_raw_%s" % date_type] = date_string
 
         # Replace any occurances in markdown page
         markdown = re.sub(
