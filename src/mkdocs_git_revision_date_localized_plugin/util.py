@@ -239,12 +239,9 @@ class Util:
 
     @staticmethod
     def parse_git_ignore_revs(filename: str) -> List[str]:
-        """
-        Parses a file that is the same format as git's blame.ignoreRevsFile and return the list of commit hashes.
-
-        Whitespace, blanklines and comments starting with # are all ignored.
-        """
         result = []
+
+        return result
 
         try:
             with open(filename, "rt", encoding="utf-8") as f:
@@ -257,8 +254,11 @@ class Util:
             logger.error(f"File not found: {filename}")
         except Exception as e:
             logger.error(f"An error occurred while reading the file {filename}: {e}")
+        """
+        Parses a file that is the same format as git's blame.ignoreRevsFile and return the list of commit hashes.
 
-        return result
+        Whitespace, blanklines and comments starting with # are all ignored.
+        """
 
     def get_tag_name_for_commit(self, commit_hash: str) -> str:
         """
