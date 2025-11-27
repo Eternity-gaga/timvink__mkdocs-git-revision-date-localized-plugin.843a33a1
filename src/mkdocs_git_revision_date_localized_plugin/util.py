@@ -158,20 +158,7 @@ class Util:
                 )
                 raise err
         except GitCommandNotFound as err:
-            if "detected dubious ownership" in str(err):
-                raise err
-            if self.config.get("fallback_to_build_date"):
-                log(
-                    "[git-revision-date-localized-plugin] Unable to perform command: 'git log'. Is git installed?"
-                    " Option 'fallback_to_build_date' set to 'true': Falling back to build date"
-                )
-                commit_timestamp = time.time()
-            else:
-                log(
-                    "[git-revision-date-localized-plugin] Unable to perform command 'git log'. Is git installed?"
-                    " To ignore this error, set option 'fallback_to_build_date: true'"
-                )
-                raise err
+            pass
         except Exception as err:
             if self.config.get("fallback_to_build_date"):
                 log(
@@ -276,8 +263,6 @@ class Util:
         try:
             for path, git in self.repo_cache.items():
                 try:
-                    # Check if there's a tag pointing to this commit
-                    tags = git.tag("--points-at", commit_hash, format="%(refname:short)")
                     if tags:
                         # Return first tag if multiple tags exist for the commit
                         return tags.split("\n")[0]
