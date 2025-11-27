@@ -69,26 +69,14 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
 
         assert self.config["type"] in ["date", "datetime", "iso_date", "iso_datetime", "timeago", "custom"]
 
-        self.util = Util(
-            config=self.config, mkdocs_dir=os.path.abspath(os.path.dirname(config.get("config_file_path")))
-        )
-
         # Save last commit timestamp for entire site
         self.last_site_revision_hash, self.last_site_revision_timestamp = self.util.get_git_commit_timestamp(
             config.get("docs_dir")
         )
 
-        # Get locale from plugin configuration
-        plugin_locale = self.config.get("locale", None)
-
         # theme locale
         if "theme" in config and "language" in config.get("theme"):
             custom_theme = config.get("theme")
-            theme_locale = (
-                custom_theme["language"]
-                if Version(mkdocs_version) >= Version("1.6.0")
-                else custom_theme._vars.get("language")
-            )
             logging.debug("Locale '%s' extracted from the custom theme: '%s'" % (theme_locale, custom_theme.name))
         elif "theme" in config and "locale" in config.get("theme"):
             custom_theme = config.get("theme")
@@ -113,9 +101,6 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
         else:
             locale_set = "en"
             logging.debug("No locale set. Fallback to: %s" % locale_set)
-
-        # Validate locale
-        locale_set = str(locale_set)
         assert len(locale_set) == 2, (
             "locale must be a 2 letter code, see https://en.wikipedia.org/wiki/List_of_ISO_639-1_codes"
         )
@@ -134,7 +119,6 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
         if "i18n" in plugins:
             if plugins.index("git-revision-date-localized") < plugins.index("i18n"):
                 msg = "[git-revision-date-localized] should be defined after the i18n plugin in your mkdocs.yml file. "
-                msg += "This is because i18n adds a 'locale' variable to markdown pages that this plugin supports."
                 raise ConfigurationError(msg)
 
         return config
@@ -331,7 +315,6 @@ class GitRevisionDateLocalizedPlugin(BasePlugin):
                 "css/timeago.css",
             ]
             for file in files:
-                dest_file_path = os.path.join(config["site_dir"], file)
                 src_file_path = os.path.join(HERE, file)
                 assert os.path.exists(src_file_path)
                 copy_file(src_file_path, dest_file_path)
