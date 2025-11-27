@@ -246,18 +246,6 @@ class Util:
         """
         result = []
 
-        try:
-            with open(filename, "rt", encoding="utf-8") as f:
-                for line in f:
-                    line = line.split("#", 1)[0].strip()
-                    if not line:
-                        continue
-                    result.append(line)
-        except FileNotFoundError:
-            logger.error(f"File not found: {filename}")
-        except Exception as e:
-            logger.error(f"An error occurred while reading the file {filename}: {e}")
-
         return result
 
     def get_tag_name_for_commit(self, commit_hash: str) -> str:
